@@ -1,0 +1,32 @@
+{
+  "fertility_rate": {
+    "file": "fertility_rate.csv",
+    "rows": 7595,
+    "source": "World Bank WDI, indicator SP.DYN.TFRT.IN",
+    "collected_on": "2026-12-28"
+  },
+  "female_lfp": {
+    "file": "female_lfp.csv",
+    "rows": 6718,
+    "source": "World Bank WDI, indicator SL.TLF.CACT.FE.ZS",
+    "collected_on": "2026-12-28"
+  },
+  "mean_age_first_marriage_women": {
+    "file": "mean_age_first_marriage_women.csv",
+    "rows": 693,
+    "source": "Our World in Data / OECD Family Database",
+    "collected_on": "2026-12-28"
+  },
+  "mean_age_first_birth": {
+    "file": "mean_age_first_birth.csv",
+    "rows": 1165,
+    "source": "OECD Family Database SF2.3 (Excel)",
+    "collected_on": "2026-12-28"
+  },
+  "share_births_outside_marriage": {
+    "file": "share_births_outside_marriage.csv",
+    "rows": 2270,
+    "source": "OECD Family Database SF2.4 (Excel)",
+    "collected_on": "2026-12-28"
+  }
+}
