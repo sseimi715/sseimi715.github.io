@@ -1,147 +1,511 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <link rel="stylesheet" type="text/css" href="styles.css">
-    <title>PP434 Portfolio</title>
-    <script src="https://cdn.jsdelivr.net/npm/vega@5"></script>
-    <script src="https://cdn.jsdelivr.net/npm/vega-lite@5"></script>
-    <script src="https://cdn.jsdelivr.net/npm/vega-embed@6"></script>
-<style> 
-    body { max-width: 1400px; } 
-    h1 { color: black; }
-    h2 { color: brown; }
-    h3 { color: navy; }
-    .chart-box { text-align: center; }
-    .topic { text-align: center; font-size: 20px; font-weight: bold; }
-    .finding { font-size: 16px; }
-    html { scroll-behavior: smooth; }
-    .nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 20px; }
-    .nav a { padding: 6px 14px; border: 1px solid brown; border-radius: 6px; color: brown; text-decoration: none; font-weight: bold; }
-    .nav a:hover { background: brown; color: white; }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Project (draft)</title>
+  <style>
+    :root { --ink: #1f2933; --muted: #5f6b76; --line: #d9dee3; --accent: #d1495b; }
+    body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+           color: var(--ink); line-height: 1.55; margin: 0; }
+    main { max-width: 960px; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+    nav a { margin-right: 1rem; }
+    h1 { font-size: 1.8rem; margin: 1rem 0 .25rem; }
+    h2 { font-size: 1.25rem; margin: 2.5rem 0 .5rem; border-bottom: 1px solid var(--line); padding-bottom: .25rem; }
+    figure { margin: 1.5rem 0; }
+    figcaption { color: var(--muted); font-size: .85rem; margin-top: .4rem; }
+    .chart { width: 100%; overflow-x: auto; }
+    .chart-note { color: var(--muted); font-size: .85rem; }
+    .controls { display: flex; flex-wrap: wrap; gap: .5rem 2rem; margin: 0 0 .5rem; font-size: .95rem; }
+    .controls .vega-bind { display: flex; align-items: center; gap: .5rem; }
+    .error { color: #8a1c2b; background: #fdecee; padding: .5rem .75rem; border-radius: 4px; }
+    .placeholder { color: var(--muted); font-style: italic; }
+    table { border-collapse: collapse; font-size: .85rem; }
+    th, td { border-bottom: 1px solid var(--line); padding: .3rem .6rem; text-align: left; }
+    a:focus-visible, input:focus-visible { outline: 3px solid #1b6ca8; outline-offset: 2px; }
+  </style>
 </head>
-
 <body>
-    <h1 class="big">Portfolio-Jeehye Kim</h1>
+<main>
+  <nav aria-label="Site"><a href="index.html">Home</a><a href="portfolio.html">Portfolio</a></nav>
 
-    <nav class="nav">
-        <a href="#cc1">CC1</a>
-        <a href="#cc2">CC2</a>
-        <a href="#cc3">CC3</a>
-        <a href="#cc4">CC4</a>
-        <a href="#cc5">CC5</a>
-        <a href="#cc8">CC8</a>
-    </nav>
+  <h1>Project title (to be written)</h1>
 
-    <section id="cc1">
-        <h2>CC1. Hosting</h2>
-         <div style="display: flex; gap: 40px; flex-wrap: wrap;">
-         <div class="chart-box">
-            <h3>Chart 1</h3>
-            <figure id="cc1_chart1"></figure>
-          </div>
-         <div class="chart-box">     
-            <h3>Chart 2</h3>
-            <figure id="cc1_chart2"></figure>
-          </div>
-         </div>
-    </section>
+  <h2>Aims</h2>
+  <!-- Write this section yourself. All written text on this page must stay under 800 words in total. -->
+  <p class="placeholder">[Aims: to be written]</p>
 
-<section id="cc2">
-    <h2>CC2. Building</h2>
-    <div style="display: flex; gap: 40px; flex-wrap: wrap;">
-    <div class="chart-box">
-            <h3>Chart 3</h3>
-            <figure id="cc2_chart1"></figure>
-        </div>
-        <div class="chart-box">
-            <h3>Chart 4</h3>
-            <figure id="cc2_chart2"></figure>
-        </div>
-    </div>
-</section>
+  <h2>Charts</h2>
 
-<section id="cc3">
-    <h2>CC3. Policy debate</h2>
-    <p class="topic">Policy response to South Korea's falling fertility and rising old-age burden.</p>
-    <div style="display: flex; gap: 40px; flex-wrap: wrap;">
-        <div class="chart-box"><h3>Chart 5</h3><figure id="cc3_chart1"></figure></div>
-        <div class="chart-box"><h3>Chart 6</h3><figure id="cc3_chart2"></figure></div>
-    </div>
-    <p class="finding">Fertility fell from over 6 births per woman to below 1 while old-age dependency passed 25, so pension and care policy needs strengthening.</p>
-</section>
+  <figure>
+    <div id="chart1" class="chart" role="img"></div>
+    <figcaption id="chart1-caption">Sources: World Bank, indicators SL.TLF.CACT.FE.ZS (an ILO modelled estimate) and SP.DYN.TFRT.IN. In both panels the band covers the 10th to 90th percentile of the 38 OECD member countries and the dark line is their median; the first and last values for Korea are printed. Thin dark lines in the lower panel: OECD countries below Korea in the latest year. Hover for values.</figcaption>
+  </figure>
 
-<section id="cc4">
-    <h2>CC4. Replication</h2>
-    <p class="topic">Replicating a Bond Vigilantes (M&amp;G) chart on the diesel refining premium.</p>
-    <div style="display: flex; gap: 40px; flex-wrap: wrap;">
-        <div class="chart-box" style="width: 800px;">
-            <h3>Original</h3>
-            <img src="week4_chart.png" alt="Original chart: Bond Vigilantes, Beware of the refining bottleneck" style="max-width:100%; width:720px;">
-            <p>Source: Bond Vigilantes (M&amp;G), Bloomberg, October 2026</p>
-        </div>
-        <div class="chart-box" style="width: 800px;">
-            <h3>Chart 7</h3>
-            <figure id="cc4_replica"></figure>
-        </div>
-        <div class="chart-box" style="width: 800px;">
-            <h3>Chart 8</h3>
-            <figure id="cc4_improve"></figure>
-            <p class="finding" style="text-align: left; padding-left: 60px;">I replaced the question title with a message headline, swapped the legend for direct labels, added source and units, and used a white background.</p>
-        </div>
-    </div>
-</section>
+  <figure>
+    <div id="chart2-controls" class="controls"></div>
+    <div id="chart2" class="chart" role="img"></div>
+    <figcaption>Sources: World Bank, indicators SP.DYN.TFRT.IN and SL.TLF.CACT.FE.ZS (the second is an ILO modelled estimate). Dots are countries in the selected year (blue: OECD members, grey: other countries; red: the highlighted country). Dashed line: linear fit for all countries; solid line: OECD members; r is the correlation coefficient. The lower panel shows r for every year.</figcaption>
+  </figure>
 
-<section id="cc5">
-    <h2>CC5. API and Scraper</h2>
-    <p class="topic">Female labour force participation</p>
-    <div style="display: flex; gap: 40px; flex-wrap: wrap;">
-        <div class="chart-box" style="width: 800px;">
-    <h3>Chart 9</h3>
-    <figure id="cc5_api"></figure>
-    <div class="finding" style="text-align: left; padding-left: 60px;">
-        <p><b>World Bank Indicators API</b> (live link: the chart reloads the data every time the page opens).</p>
-        <ul>
-            <li><b>Base URL:</b> https://api.worldbank.org/v2/</li>
-            <li><b>Elements needed:</b> country codes (country/KOR;JPN;SWE), an indicator code (indicator/SL.TLF.CACT.FE.NE.ZS), and options: format=json, per_page=1000, date=1960:2025. No API key is required.</li>
-            <li><b>Data returned:</b> JSON, a list of two objects: [metadata, data]. The data has one row per country-year, so it is close to tidy, but the country and indicator fields are nested, and years without a published value are null.</li>
-            <li><b>Full URL used:</b> <span style="word-break: break-all;">https://api.worldbank.org/v2/country/KOR;JPN;SWE/indicator/SL.TLF.CACT.FE.NE.ZS?format=json&amp;per_page=1000&amp;date=1960:2025</span></li>
-        </ul>
-    </div>
-    <div class="chart-box" style="width: 800px;">
-    <h3>Chart 10</h3>
-    <figure id="cc5_scraper"></figure>
-    <p class="finding" style="text-align: left; padding-left: 60px;">Scraped FCA's yearly fines pages with pandas; fixed renamed columns, two-digit years and text in amounts; saved tidy CSV.</p>
-    <p class="finding" style="text-align: left; padding-left: 60px;">Notebook: <a href="https://colab.research.google.com/drive/18-484Dx0rq8hQ0kMXYZnzDhFl17wwkEu?usp=sharing">Google Colab</a></p>
-</div>
-</div>
-</section>
+  <figure>
+    <div id="chart3" class="chart" role="img"></div>
+    <figcaption id="chart3-caption">Sources: OECD Family Database (SF2.3, SF2.4) and Our World in Data (OECD marriage data).</figcaption>
+  </figure>
 
-<section id="cc8">
-    <h2>CC8. Big data</h2>
-    <p class="topic">Matcha lattes on UK menus</p>
-    <div style="display: flex; gap: 40px; flex-wrap: wrap;">
-        <div class="chart-box"><h3>Chart 13</h3><figure id="cc8_chart1"></figure></div>
-        <div class="chart-box"><h3>Chart 14</h3><figure id="cc8_chart2"></figure></div>
-    </div>
-    <p class="finding">A matcha latte costs a median £0.40 more than a plain latte in the same venue (2,151 venues, 2025–26) and is dearer in 81% of them. Flavoured coffee lattes carry a bigger premium, £0.50, so matcha is not unusually dear. Matcha is now at 30% of venues selling lattes, up from 5% in 2017. The data’s “latte” includes non-coffee drinks (matcha, turmeric, beetroot: about 18% of prices), so I compared coffee lattes only, classified by menu name. Data cover 25 UK city regions; prices, not costs, so why remains unknown.</p>
-    <p class="finding">Notebook: <a href="https://colab.research.google.com/drive/1A99vri7B9VRCsqw7AuC64KJ_H4PrV3Mj?usp=sharing">Google Colab</a></p>
-</section>
-    
-    <script>
-     vegaEmbed('#cc1_chart1', 'cc1_chartA.json');
-     vegaEmbed('#cc1_chart2', 'cc1_chartB.json');
-     vegaEmbed('#cc2_chart1', 'cc2_chartA.json');
-     vegaEmbed('#cc2_chart2', 'cc2_chartB.json');
-     vegaEmbed('#cc3_chart1', 'cc3_chartA.json');
-     vegaEmbed('#cc3_chart2', 'cc3_chartB.json');
-     vegaEmbed('#cc4_replica', 'week4_replica.json');
-     vegaEmbed('#cc4_improve', 'week4_improve.json');
-     vegaEmbed('#cc5_api', 'week5_api.json');
-     vegaEmbed('#cc5_scraper', 'week5_scraper.json');
-     vegaEmbed('#cc8_chart1', 'cc8_chart1.json');
-     vegaEmbed('#cc8_chart2', 'cc8_chart2.json');
+  <h2>Data</h2>
+  <!-- Write this section yourself: sources, how the data was accessed, automation notes. -->
+  <p class="placeholder">[Data: to be written]</p>
+  <div id="meta-table" class="chart-note">Loading data collection dates…</div>
 
-    </script>
+  <h2>Tools</h2>
+  <!-- Write this section yourself: cleaning and analysis approach, tools, challenges. -->
+  <p class="placeholder">[Tools: to be written]</p>
+
+  <h2>Conclusions</h2>
+  <!-- Write this section yourself. -->
+  <p class="placeholder">[Conclusions: to be written]</p>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/vega@5.33.1/build/vega.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/vega-lite@5.23.0/build/vega-lite.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/vega-embed@6.29.0/build/vega-embed.min.js"></script>
+<script>
+  // ---------------------------------------------------------------------------
+  // Settings
+  // ---------------------------------------------------------------------------
+  const DATA_DIR = "project/data/";          // CSV files created by collect_data.py / collect_oecd.py
+  const COMPARISON_YEAR = 2019;              // year used for the cross-country marriage / birth chart
+  const START_YEAR = 2019;                   // year the slider in chart 2 starts at
+  const Y_EXTENT = 44;                       // fixed width of every y axis (tick labels only), so all plots start at the same left edge
+  const Y_AXIS = { minExtent: Y_EXTENT, titleAngle: 0, titleAlign: "left", titleBaseline: "bottom", titleX: 0, titleY: -10 };
+  const PAD_RIGHT = 5;                       // outer padding on the right (labels are counted by the layout itself)
+  const LABEL_ROOM = 110;                    // width kept free right of the plot for the direct labels
+  const COUNTRY_PICKER = true;               // chart 2: drop-down to highlight any country (false: always HIGHLIGHT)
+  const COUNTRY_TRAIL = false;               // chart 2: also draw the highlighted country's path over the years
+  const HIGHLIGHT = "KOR";                   // country highlighted in every chart
+  const COLORS = { highlight: "#d1495b", grey: "#7a7a7a", marriage: "#2a9d8f", birth: "#264653", participation: "#1b6ca8" };
+  const EMBED_OPTS = { actions: false, renderer: "svg" };
+
+  // The 38 OECD member countries (ISO3 codes). Source: OECD "Members and partners"
+  // (https://www.oecd.org/about/members-and-partners/), checked December 2026. Chart 1 compares
+  // the highlighted country with these members only.
+  const OECD_MEMBERS = new Set([
+    "AUS", "AUT", "BEL", "CAN", "CHL", "COL", "CRI", "CZE", "DNK", "EST", "FIN", "FRA", "DEU",
+    "GRC", "HUN", "ISL", "IRL", "ISR", "ITA", "JPN", "KOR", "LVA", "LTU", "LUX", "MEX", "NLD",
+    "NZL", "NOR", "POL", "PRT", "SVK", "SVN", "ESP", "SWE", "CHE", "TUR", "GBR", "USA" ]);
+
+  // ---------------------------------------------------------------------------
+  // Helpers
+  // ---------------------------------------------------------------------------
+  async function loadCsv(name) {
+    const res = await fetch(DATA_DIR + name);
+    if (!res.ok) throw new Error(name + " could not be loaded (HTTP " + res.status + ")");
+    const text = (await res.text()).replace(/^\uFEFF/, "");   // drop a possible byte-order mark
+    return vega.read(text, { type: "csv", parse: "auto" });
+  }
+
+  function showError(id, err) {
+    const el = document.getElementById(id);
+    el.innerHTML = "";
+    const p = document.createElement("p");
+    p.className = "error";
+    p.textContent = "This chart could not be drawn: " + err.message;
+    el.appendChild(p);
+  }
+
+  function draw(id, spec, description) {
+    spec.description = description;
+    const el = document.getElementById(id);
+    el.setAttribute("aria-label", description);
+    return vegaEmbed("#" + id, spec, EMBED_OPTS).catch(err => { showError(id, err); return null; });
+  }
+
+  const SCHEMA = "https://vega.github.io/schema/vega-lite/v5.json";
+
+  // ---------------------------------------------------------------------------
+  // Chart 1: fertility rate over time. Band = 10th to 90th percentile of all countries,
+  //          dark line = median, red = highlighted country, thin dark lines = countries
+  //          that are below the highlighted country in the latest year.
+  // ---------------------------------------------------------------------------
+  function quantile(sorted, p) {
+    const i = (sorted.length - 1) * p, lo = Math.floor(i), hi = Math.ceil(i);
+    return sorted[lo] + (sorted[hi] - sorted[lo]) * (i - lo);
+  }
+
+  function yearlyBand(fert) {
+    const byYear = new Map();
+    fert.forEach(d => {
+      if (d.value === null || d.value === undefined) return;
+      if (!byYear.has(d.year)) byYear.set(d.year, []);
+      byYear.get(d.year).push(d.value);
+    });
+    return [...byYear.entries()].sort((a, b) => a[0] - b[0]).map(([year, vals]) => {
+      vals.sort((a, b) => a - b);
+      return { year, p10: quantile(vals, 0.1), median: quantile(vals, 0.5), p90: quantile(vals, 0.9), n: vals.length };
+    });
+  }
+
+  function lowerThanHighlight(fert) {
+    const korea = fert.filter(d => d.iso3 === HIGHLIGHT);
+    const lastYear = Math.max(...korea.map(d => d.year));
+    const koreaLast = korea.find(d => d.year === lastYear).value;
+    const lower = fert.filter(d => d.year === lastYear && d.iso3 !== HIGHLIGHT && d.value < koreaLast);
+    return { lastYear, koreaLast, rows: lower.sort((a, b) => a.value - b.value) };
+  }
+
+  // One panel: the highlighted country against the OECD members (band = 10th to 90th percentile,
+  // dark line = median). Rows are {iso3, country, year, value} for the OECD members only.
+  function comparisonPanel(rows, cfg) {
+    const korea = rows.filter(d => d.iso3 === HIGHLIGHT);
+    const koreaYears = korea.map(d => d.year);
+    const firstKorea = Math.min(...koreaYears), lastYear = Math.max(...koreaYears);
+    const band = yearlyBand(rows);
+    const firstYear = band[0].year;
+
+    const x = { field: "year", type: "quantitative", scale: { domain: cfg.xDomain },
+                axis: cfg.showXAxis ? { format: "d", title: "Year", grid: false }
+                                    : { labels: false, ticks: false, title: null, grid: false } };
+    const y = f => ({ field: f, type: "quantitative", title: cfg.title, scale: cfg.scale,
+                      axis: { ...Y_AXIS, grid: false } });
+    const tip = [
+      { field: "country", title: "Country" },
+      { field: "year", title: "Year", format: "d" },
+      { field: "value", title: cfg.tipTitle, format: cfg.fmt } ];
+    const dark = "#4a4a4a";
+    const fmtCall = v => "format(datum.value, '" + cfg.fmt + "')";
+
+    const layers = [
+      { data: { values: band }, mark: { type: "area", color: COLORS.grey, opacity: 0.22 },
+        encoding: { x, y: y("p10"), y2: { field: "p90" } } },
+      { data: { values: band }, mark: { type: "line", color: dark, strokeWidth: 2 },
+        encoding: { x, y: y("median") } }
+    ];
+    if (cfg.bandLabels) {
+      const bandLabel = (field, text) => ({ data: { values: band }, transform: [{ filter: "datum.year === " + firstYear }],
+        mark: { type: "text", align: "left", dx: 6, dy: -9, fontSize: 11, color: dark },
+        encoding: { x, y: y(field), text: { value: text } } });
+      layers.push(bandLabel("p90", "10th to 90th percentile of OECD countries"),
+                  bandLabel("median", "Median of OECD countries"));
+    }
+    if (cfg.lowerLines) {
+      const lowerIso = new Set(lowerThanHighlight(rows).rows.map(d => d.iso3));
+      layers.push({ data: { values: rows.filter(d => lowerIso.has(d.iso3)) },
+        mark: { type: "line", color: dark, strokeWidth: 1.2 },
+        encoding: { x, y: y("value"), detail: { field: "iso3" }, tooltip: tip } });
+    }
+    layers.push(
+      { data: { values: korea },
+        mark: { type: "line", strokeWidth: 3, color: COLORS.highlight, point: { filled: true, size: 28, color: COLORS.highlight } },
+        encoding: { x, y: y("value"), tooltip: tip } },
+      { data: { values: korea },
+        transform: [{ filter: "datum.year === " + lastYear }, { calculate: "'Korea ' + " + fmtCall(), as: "label" }],
+        mark: { type: "text", align: "left", dx: 8, fontWeight: "bold", color: COLORS.highlight },
+        encoding: { x, y: y("value"), text: { field: "label", type: "nominal" } } },
+      { data: { values: korea },
+        transform: [{ filter: "datum.year === " + firstKorea }, { calculate: fmtCall(), as: "label" }],
+        mark: { type: "text", align: "left", dx: 4, dy: -12, fontWeight: "bold", color: COLORS.highlight },
+        encoding: { x, y: y("value"), text: { field: "label", type: "nominal" } } });
+
+    return { width: cfg.width, height: cfg.height, layer: layers };
+  }
+
+  // Two stacked panels with a shared year axis: female participation (top) and fertility (bottom),
+  // each showing the highlighted country against the OECD members. Stacked panels are used instead
+  // of a dual-axis chart, which can exaggerate the link between two series.
+  function chartVsOecd(fertOecd, lfpOecd, width, xDomain) {
+    return {
+      $schema: SCHEMA, spacing: 34, padding: { left: 5, top: 24, bottom: 5, right: PAD_RIGHT },
+      vconcat: [
+        comparisonPanel(lfpOecd, { title: "Female participation (%)", tipTitle: "Female participation (%)",
+          scale: { domain: [30, 85] }, fmt: ".1f", showXAxis: false, bandLabels: true, lowerLines: false,
+          width: width, height: 200, xDomain: xDomain }),
+        comparisonPanel(fertOecd, { title: "Fertility rate (births per woman)", tipTitle: "Fertility rate",
+          scale: { domain: [0, 3.5] }, fmt: ".2f", showXAxis: true, bandLabels: false, lowerLines: true,
+          width: width, height: 200, xDomain: xDomain })
+      ]
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // Chart 2: female labour-force participation vs fertility rate.
+  //   Upper panel: one dot per country in the selected year, linear fits and the correlation
+  //   coefficient (r) for all countries and for OECD members, plus the path of one chosen country.
+  //   Lower panel: r for every year, with the selected year marked.
+  //   Controls (year slider, country drop-down) are placed in #chart2-controls.
+  // ---------------------------------------------------------------------------
+  function pearson(xs, ys) {
+    const n = xs.length;
+    if (n < 3) return null;
+    const mx = xs.reduce((a, b) => a + b, 0) / n, my = ys.reduce((a, b) => a + b, 0) / n;
+    let sxy = 0, sxx = 0, syy = 0;
+    for (let i = 0; i < n; i++) {
+      sxy += (xs[i] - mx) * (ys[i] - my); sxx += (xs[i] - mx) ** 2; syy += (ys[i] - my) ** 2;
+    }
+    return sxx > 0 && syy > 0 ? sxy / Math.sqrt(sxx * syy) : null;
+  }
+
+  function correlationByYear(panel, years) {
+    const rows = [];
+    for (const year of years) {
+      const inYear = panel.filter(d => d.year === year);
+      const groups = [["All countries", inYear], ["OECD members", inYear.filter(d => d.oecd)]];
+      for (const [group, data] of groups) {
+        const r = pearson(data.map(d => d.lfp), data.map(d => d.tfr));
+        if (r !== null) rows.push({ year, group, r, n: data.length });
+      }
+    }
+    return rows;
+  }
+
+  function chart2(panel, years, startYear, countries, startCountry, width, xDomain) {
+    const maxYear = Math.max(...years);
+    const inYear = "datum.year === Year";
+    const picked = COUNTRY_PICKER ? "datum.country === Country" : "datum.iso3 === '" + HIGHLIGHT + "'";
+    const x = { field: "lfp", type: "quantitative", scale: { domain: [0, 100] }, axis: { grid: false },
+                title: "Female labour-force participation rate (% of women aged 15+)" };
+    const y = { field: "tfr", type: "quantitative", scale: { domain: [0, 8] }, axis: Y_AXIS,
+                title: "Total fertility rate (births per woman)" };
+    const tooltip = [
+      { field: "country", title: "Country" },
+      { field: "year", title: "Year", format: "d" },
+      { field: "lfp", title: "Female participation (%)", format: ".1f" },
+      { field: "tfr", title: "Fertility rate", format: ".2f" } ];
+    const fitEnc = { x: { field: "lfp", type: "quantitative" }, y: { field: "tfr", type: "quantitative" } };
+    const rLabel = (name, offset) => ({
+      transform: [{ filter: inYear + (name === "OECD members" ? " && datum.oecd" : "") },
+                  { regression: "tfr", on: "lfp", params: true },
+                  { calculate: "(datum.coef[1] < 0 ? -1 : 1) * sqrt(datum.rSquared)", as: "r" },
+                  { calculate: "'" + name + ": r = ' + format(datum.r, '.2f')", as: "label" }],
+      mark: { type: "text", align: "right", baseline: "top", x: "width", dx: -6, y: offset,
+              fontWeight: "bold", color: name === "OECD members" ? COLORS.participation : "#333" },
+      encoding: { text: { field: "label", type: "nominal" } }
+    });
+
+    const scatterLayers = [
+      { transform: [{ filter: inYear + " && !datum.oecd" }],
+        mark: { type: "circle", color: COLORS.grey, opacity: 0.45, size: 50 }, encoding: { x, y, tooltip } },
+      { transform: [{ filter: inYear + " && datum.oecd" }],
+        mark: { type: "circle", color: COLORS.participation, opacity: 0.8, size: 60 }, encoding: { x, y, tooltip } },
+      { transform: [{ filter: inYear }, { regression: "tfr", on: "lfp" }],
+        mark: { type: "line", color: "#333", strokeDash: [6, 4], strokeWidth: 2 }, encoding: fitEnc },
+      { transform: [{ filter: inYear + " && datum.oecd" }, { regression: "tfr", on: "lfp" }],
+        mark: { type: "line", color: COLORS.participation, strokeWidth: 2.5 }, encoding: fitEnc }
+    ];
+    if (COUNTRY_TRAIL) {
+      scatterLayers.push(
+        { transform: [{ filter: picked }],
+          mark: { type: "line", color: COLORS.highlight, opacity: 0.55, strokeWidth: 2,
+                  point: { filled: true, size: 20, color: COLORS.highlight } },
+          encoding: { x, y, order: { field: "year", type: "quantitative" } } },
+        { transform: [{ filter: picked + " && (datum.year % 10 === 0 || datum.year === " + maxYear + ")" }],
+          mark: { type: "text", dy: -10, fontSize: 11, color: COLORS.highlight },
+          encoding: { x, y, text: { field: "year", type: "quantitative", format: "d" } } });
+    }
+    scatterLayers.push(
+      { transform: [{ filter: picked + " && " + inYear }],
+        mark: { type: "circle", color: COLORS.highlight, size: 220 }, encoding: { x, y, tooltip } },
+      { transform: [{ filter: picked + " && " + inYear }],
+        mark: { type: "text", align: "left", dx: 12, fontWeight: "bold", color: COLORS.highlight },
+        encoding: { x, y, text: { field: "country", type: "nominal" } } },
+      rLabel("All countries", 4),
+      rLabel("OECD members", 22));
+
+    const scatter = { width, height: 360, data: { values: panel }, layer: scatterLayers };
+
+    // lower panel: correlation r for every year, groups labelled directly at the end of the lines
+    const groupColor = { field: "group", type: "nominal", title: null, legend: null,
+                         scale: { domain: ["All countries", "OECD members"], range: ["#333", COLORS.participation] } };
+    const yR = { field: "r", type: "quantitative", scale: { domain: [-1, 1] }, axis: Y_AXIS,
+                 title: "Correlation r (participation, fertility)" };
+    const xYear = { field: "year", type: "quantitative", axis: { format: "d", title: "Year", grid: false },
+                    scale: { domain: xDomain } };
+    const endLabel = (group, dy) => ({
+      transform: [{ filter: "datum.year === " + maxYear + " && datum.group === '" + group + "'" }],
+      mark: { type: "text", align: "left", dx: 8, dy: dy, fontSize: 11, fontWeight: "bold" },
+      encoding: { x: xYear, y: yR, color: groupColor, text: { field: "group", type: "nominal" } }
+    });
+    const corr = {
+      width, height: 170,
+      data: { values: correlationByYear(panel, years) },
+      layer: [
+        { mark: { type: "rule", color: "#999" }, encoding: { y: { datum: 0 } } },
+        { mark: { type: "line", strokeWidth: 2.5, point: { filled: true, size: 24 } },
+          encoding: {
+            x: xYear, y: yR, color: groupColor,
+            tooltip: [{ field: "group", title: "Group" }, { field: "year", title: "Year", format: "d" },
+                      { field: "r", title: "Correlation r", format: ".2f" }, { field: "n", title: "Countries" }] } },
+        { mark: { type: "rule", color: COLORS.highlight, strokeDash: [4, 3], strokeWidth: 2 },
+          encoding: { x: { datum: { expr: "Year" }, type: "quantitative" } } },
+        endLabel("All countries", 9),
+        endLabel("OECD members", -9)
+      ]
+    };
+
+    const params = [
+      { name: "Year", value: startYear,
+        bind: { input: "range", min: Math.min(...years), max: maxYear, step: 1, name: "Year ", element: "#chart2-controls" } } ];
+    if (COUNTRY_PICKER) {
+      params.push({ name: "Country", value: startCountry,
+        bind: { input: "select", options: countries, name: "Highlight country ", element: "#chart2-controls" } });
+    }
+
+    return {
+      $schema: SCHEMA,
+      padding: { left: 5, top: 24, bottom: 5, right: PAD_RIGHT },
+      config: { axis: { gridColor: "#e6e6e6" } },
+      params: params,
+      spacing: 40,
+      vconcat: [scatter, corr]
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // Chart 3: dumbbell, mean age at first marriage vs at first birth, grouped by
+  //          the share of births outside marriage
+  // ---------------------------------------------------------------------------
+  function buildDumbbell(marriage, firstBirth, nonmarital) {
+    const pick = arr => new Map(arr.filter(d => d.year === COMPARISON_YEAR).map(d => [d.iso3, d]));
+    const mar = pick(marriage), fb = pick(firstBirth), nm = pick(nonmarital);
+    const group = s => (s < 10 ? "Under 10%"
+                      : s < 40 ? "10% to 40%"
+                      : "Over 40%");
+    const rows = [];
+    for (const [iso3, b] of fb) {
+      if (!mar.has(iso3) || !nm.has(iso3)) continue;
+      const share = nm.get(iso3).value;
+      rows.push({ iso3, country: b.country, marriage: mar.get(iso3).value, birth: b.value,
+                  share, group: group(share) });
+    }
+    return rows;
+  }
+
+  function chart3(rows) {
+    const yEnc = { field: "country", type: "nominal", title: null,
+                   sort: { field: "marriage", op: "min", order: "ascending" },
+                   axis: { labelFontWeight: { condition: { test: "datum.label === 'Korea'", value: "bold" }, value: "normal" } } };
+    const xEnc = { type: "quantitative", scale: { zero: false },
+                   axis: { title: "Mean age of women (years), " + COMPARISON_YEAR } };
+    const legendLabel = { field: "type", type: "nominal", title: null,
+                          scale: { domain: ["First marriage", "First birth"],
+                                   range: [COLORS.marriage, COLORS.birth] },
+                          legend: { orient: "top" } };
+    return {
+      $schema: SCHEMA,
+      data: { values: rows },
+      facet: { row: { field: "group", type: "ordinal", title: "Births outside marriage",
+                      sort: ["Under 10%", "10% to 40%", "Over 40%"],
+                      header: { labelAngle: 0, labelAlign: "left", labelFontWeight: "bold", labelPadding: 6 } } },
+      spec: {
+        width: 560, height: { step: 17 },
+        layer: [
+          { mark: { type: "rule" },
+            encoding: {
+              y: yEnc, x: { ...xEnc, field: "marriage" }, x2: { field: "birth" },
+              color: { condition: { test: "datum.iso3 === '" + HIGHLIGHT + "'", value: COLORS.highlight },
+                       value: "#b8bec4" },
+              size: { condition: { test: "datum.iso3 === '" + HIGHLIGHT + "'", value: 4 }, value: 2 } } },
+          { transform: [{ calculate: "'First marriage'", as: "type" }],
+            mark: { type: "circle", size: 70, opacity: 1 },
+            encoding: { y: yEnc, x: { ...xEnc, field: "marriage" }, color: legendLabel,
+                        tooltip: [{ field: "country", title: "Country" },
+                                  { field: "marriage", title: "First marriage (age)", format: ".1f" },
+                                  { field: "birth", title: "First birth (age)", format: ".1f" },
+                                  { field: "share", title: "Births outside marriage (%)", format: ".1f" }] } },
+          { transform: [{ calculate: "'First birth'", as: "type" }],
+            mark: { type: "circle", size: 70, opacity: 1 },
+            encoding: { y: yEnc, x: { ...xEnc, field: "birth" }, color: legendLabel,
+                        tooltip: [{ field: "country", title: "Country" },
+                                  { field: "marriage", title: "First marriage (age)", format: ".1f" },
+                                  { field: "birth", title: "First birth (age)", format: ".1f" },
+                                  { field: "share", title: "Births outside marriage (%)", format: ".1f" }] } }
+        ]
+      },
+      resolve: { scale: { y: "independent" } }
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // Data collection dates (read from _meta.json written by the collection scripts)
+  // ---------------------------------------------------------------------------
+  async function showMeta() {
+    const el = document.getElementById("meta-table");
+    try {
+      const res = await fetch(DATA_DIR + "meta.json");
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const meta = await res.json();
+      const table = document.createElement("table");
+      const head = table.createTHead().insertRow();
+      ["Dataset", "Source", "Rows", "Collected on"].forEach(t => {
+        const th = document.createElement("th"); th.textContent = t; head.appendChild(th); });
+      const body = table.createTBody();
+      Object.entries(meta).forEach(([name, m]) => {
+        const tr = body.insertRow();
+        [m.file || name, m.source, m.rows, m.collected_on].forEach(v => { tr.insertCell().textContent = v; });
+      });
+      el.textContent = "";
+      el.appendChild(table);
+    } catch (err) {
+      el.textContent = "Data collection dates could not be loaded (" + err.message + ").";
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Main
+  // ---------------------------------------------------------------------------
+  async function main() {
+    showMeta();
+    try {
+      const [fert, lfp] = await Promise.all([loadCsv("fertility_rate.csv"), loadCsv("female_lfp.csv")]);
+
+      const fertOecd = fert.filter(d => OECD_MEMBERS.has(d.iso3));
+      const lfpOecd = lfp.filter(d => OECD_MEMBERS.has(d.iso3));
+      const key = d => d.iso3 + "_" + d.year;
+      const lfpByKey = new Map(lfp.map(d => [key(d), d.value]));
+      const panel = fert
+        .map(d => ({ iso3: d.iso3, country: d.country, year: d.year, tfr: d.value, lfp: lfpByKey.get(key(d)),
+                     oecd: OECD_MEMBERS.has(d.iso3) }))
+        .filter(d => d.lfp !== undefined && d.lfp !== null);
+      const years = [...new Set(panel.map(d => d.year))].sort((a, b) => a - b);
+      const xDomain = [years[0], years[years.length - 1]];          // same year range in every time-series panel
+      const plotWidth = Math.max(320, document.getElementById("chart1").clientWidth - Y_EXTENT - LABEL_ROOM - 20);
+
+      const low = lowerThanHighlight(fertOecd);
+      if (low.rows.length > 0 && low.rows.length <= 8) {
+        document.getElementById("chart1-caption").textContent +=
+          " Below Korea in " + low.lastYear + ": " + low.rows.map(d => d.country).join("; ") + ".";
+      }
+      draw("chart1", chartVsOecd(fertOecd, lfpOecd, plotWidth, xDomain),
+        "Two stacked line charts by year, each comparing " + HIGHLIGHT + " with the 10th to 90th percentile and the median of the 38 OECD countries: " +
+        "female labour-force participation (top) and the total fertility rate (bottom).");
+
+      const startYear = years.includes(START_YEAR) ? START_YEAR : years[years.length - 1];
+      const countries = [...new Set(panel.map(d => d.country))].sort((p, q) => p.localeCompare(q));
+      const startCountry = panel.find(d => d.iso3 === HIGHLIGHT).country;
+      draw("chart2", chart2(panel, years, startYear, countries, startCountry, plotWidth, xDomain),
+        "Scatter plot of female labour-force participation against the total fertility rate for the selected year, with linear fits, " +
+        "and a line chart of the correlation coefficient for every year.")
+        .then(result => { if (result) result.view.signal("Year", startYear).run(); });   // set the slider explicitly
+    } catch (err) {
+      showError("chart1", err);
+      showError("chart2", err);
+    }
+
+    try {
+      const [marriage, firstBirth, nonmarital] = await Promise.all([
+        loadCsv("mean_age_first_marriage_women.csv"),
+        loadCsv("mean_age_first_birth.csv"),
+        loadCsv("share_births_outside_marriage.csv") ]);
+      const rows = buildDumbbell(marriage, firstBirth, nonmarital);
+      document.getElementById("chart3-caption").textContent += " Countries with data for " + COMPARISON_YEAR + ": " + rows.length + ".";
+      draw("chart3", chart3(rows),
+        "Dumbbell chart of the mean age of women at first marriage and at first birth in " + COMPARISON_YEAR +
+        ", grouped by the share of births outside marriage.");
+    } catch (err) {
+      showError("chart3", err);
+    }
+  }
+  main();
+</script>
 </body>
 </html>
