@@ -37,7 +37,7 @@
 
   <figure>
     <div id="chart1" class="chart" role="img"></div>
-    <figcaption>Source: World Bank, indicator SP.DYN.TFRT.IN. Grey lines show every country; hover for values.</figcaption>
+    <figcaption id="chart1-caption">Source: World Bank, indicator SP.DYN.TFRT.IN. The band covers the 10th to 90th percentile of all countries; thin dark lines are countries below Korea in the latest year. Hover for values.</figcaption>
   </figure>
 
   <figure>
@@ -73,6 +73,7 @@
   // ---------------------------------------------------------------------------
   const DATA_DIR = "project/data/";          // CSV files created by collect_data.py / collect_oecd.py
   const COMPARISON_YEAR = 2019;              // year used for the cross-country marriage / birth chart
+  const START_YEAR = 2019;                   // year the slider in chart 2 starts at
   const HIGHLIGHT = "KOR";                   // country highlighted in every chart
   const COLORS = { highlight: "#d1495b", grey: "#7a7a7a", marriage: "#2a9d8f", birth: "#264653" };
   const EMBED_OPTS = { actions: false, renderer: "svg" };
@@ -100,42 +101,92 @@
     spec.description = description;
     const el = document.getElementById(id);
     el.setAttribute("aria-label", description);
-    return vegaEmbed("#" + id, spec, EMBED_OPTS).catch(err => showError(id, err));
+    return vegaEmbed("#" + id, spec, EMBED_OPTS).catch(err => { showError(id, err); return null; });
   }
 
   const SCHEMA = "https://vega.github.io/schema/vega-lite/v5.json";
 
   // ---------------------------------------------------------------------------
-  // Chart 1: fertility rate over time, every country in grey, one country highlighted
+  // Chart 1: fertility rate over time. Band = 10th to 90th percentile of all countries,
+  //          dark line = median, red = highlighted country, thin dark lines = countries
+  //          that are below the highlighted country in the latest year.
   // ---------------------------------------------------------------------------
+  function quantile(sorted, p) {
+    const i = (sorted.length - 1) * p, lo = Math.floor(i), hi = Math.ceil(i);
+    return sorted[lo] + (sorted[hi] - sorted[lo]) * (i - lo);
+  }
+
+  function yearlyBand(fert) {
+    const byYear = new Map();
+    fert.forEach(d => {
+      if (d.value === null || d.value === undefined) return;
+      if (!byYear.has(d.year)) byYear.set(d.year, []);
+      byYear.get(d.year).push(d.value);
+    });
+    return [...byYear.entries()].sort((a, b) => a[0] - b[0]).map(([year, vals]) => {
+      vals.sort((a, b) => a - b);
+      return { year, p10: quantile(vals, 0.1), median: quantile(vals, 0.5), p90: quantile(vals, 0.9), n: vals.length };
+    });
+  }
+
+  function lowerThanHighlight(fert) {
+    const korea = fert.filter(d => d.iso3 === HIGHLIGHT);
+    const lastYear = Math.max(...korea.map(d => d.year));
+    const koreaLast = korea.find(d => d.year === lastYear).value;
+    const lower = fert.filter(d => d.year === lastYear && d.iso3 !== HIGHLIGHT && d.value < koreaLast);
+    return { lastYear, koreaLast, rows: lower.sort((a, b) => a.value - b.value) };
+  }
+
   function chart1(fert) {
-    const lastYear = Math.max(...fert.filter(d => d.iso3 === HIGHLIGHT).map(d => d.year));
+    const korea = fert.filter(d => d.iso3 === HIGHLIGHT);
+    const { lastYear, rows: lowerRows } = lowerThanHighlight(fert);
+    const band = yearlyBand(fert);
+    const lowerIso = new Set(lowerRows.map(d => d.iso3));
+    const lower = fert.filter(d => lowerIso.has(d.iso3));
+    const firstYear = band[0].year;
+
+    const yTitle = "Total fertility rate (births per woman)";
     const x = { field: "year", type: "quantitative", axis: { format: "d", title: "Year" } };
-    const y = { field: "value", type: "quantitative", title: "Total fertility rate (births per woman)" };
+    const y = f => ({ field: f, type: "quantitative", title: yTitle });
+    const tip = [
+      { field: "country", title: "Country" },
+      { field: "year", title: "Year", format: "d" },
+      { field: "value", title: "Fertility rate", format: ".2f" } ];
+    const dark = "#4a4a4a";
+    const atLast = "datum.year === " + lastYear;
+
+    const layers = [
+      { data: { values: band }, mark: { type: "area", color: COLORS.grey, opacity: 0.22 },
+        encoding: { x, y: y("p10"), y2: { field: "p90" } } },
+      { data: { values: band }, mark: { type: "line", color: dark, strokeWidth: 2 },
+        encoding: { x, y: y("median") } },
+      { data: { values: band }, transform: [{ filter: "datum.year === " + firstYear }],
+        mark: { type: "text", align: "left", dx: 6, dy: -9, fontSize: 11, color: dark },
+        encoding: { x, y: y("p90"), text: { value: "10th to 90th percentile of countries" } } },
+      { data: { values: band }, transform: [{ filter: "datum.year === " + firstYear }],
+        mark: { type: "text", align: "left", dx: 6, dy: -9, fontSize: 11, color: dark },
+        encoding: { x, y: y("median"), text: { value: "Median of countries" } } },
+      { data: { values: lower }, mark: { type: "line", color: dark, strokeWidth: 1.2 },
+        encoding: { x, y: y("value"), detail: { field: "iso3" }, tooltip: tip } },
+      { data: { values: korea },
+        mark: { type: "line", strokeWidth: 3, color: COLORS.highlight, point: { filled: true, size: 30, color: COLORS.highlight } },
+        encoding: { x, y: y("value"), tooltip: tip } },
+      { data: { values: korea }, transform: [{ filter: atLast }],
+        mark: { type: "text", align: "left", dx: 8, fontWeight: "bold", color: COLORS.highlight },
+        encoding: { x, y: y("value"), text: { value: "Korea" } } }
+    ];
     return {
       $schema: SCHEMA, width: "container", height: 360,
+      padding: { left: 5, top: 5, bottom: 5, right: 50 },
       autosize: { type: "fit", contains: "padding" },
-      data: { values: fert },
-      layer: [
-        { mark: { type: "line", strokeWidth: 1, opacity: 0.18, color: COLORS.grey },
-          encoding: { x, y, detail: { field: "iso3" } } },
-        { transform: [{ filter: "datum.iso3 === '" + HIGHLIGHT + "'" }],
-          mark: { type: "line", strokeWidth: 3, color: COLORS.highlight, point: { filled: true, size: 30, color: COLORS.highlight } },
-          encoding: { x, y, tooltip: [
-            { field: "country", title: "Country" },
-            { field: "year", title: "Year", format: "d" },
-            { field: "value", title: "Fertility rate", format: ".2f" } ] } },
-        { transform: [{ filter: "datum.iso3 === '" + HIGHLIGHT + "' && datum.year === " + lastYear }],
-          mark: { type: "text", align: "left", dx: 8, fontWeight: "bold", color: COLORS.highlight },
-          encoding: { x, y, text: { value: "Korea" } } }
-      ]
+      layer: layers
     };
   }
 
   // ---------------------------------------------------------------------------
   // Chart 2: female labour-force participation vs fertility, year slider
   // ---------------------------------------------------------------------------
-  function chart2(panel, years) {
+  function chart2(panel, years, startYear) {
     const x = { field: "lfp", type: "quantitative", scale: { domain: [0, 100] },
                 title: "Female labour-force participation rate (% of women aged 15+)" };
     const y = { field: "tfr", type: "quantitative", scale: { domain: [0, 8] },
@@ -145,7 +196,6 @@
       { field: "year", title: "Year", format: "d" },
       { field: "lfp", title: "Female participation (%)", format: ".1f" },
       { field: "tfr", title: "Fertility rate", format: ".2f" } ];
-    const startYear = years.includes(2019) ? 2019 : years[years.length - 1];
     return {
       $schema: SCHEMA, width: "container", height: 380,
       autosize: { type: "fit", contains: "padding" },
@@ -265,8 +315,13 @@
     try {
       const [fert, lfp] = await Promise.all([loadCsv("fertility_rate.csv"), loadCsv("female_lfp.csv")]);
 
+      const low = lowerThanHighlight(fert);
+      if (low.rows.length > 0 && low.rows.length <= 8) {
+        document.getElementById("chart1-caption").textContent +=
+          " Below Korea in " + low.lastYear + ": " + low.rows.map(d => d.country).join("; ") + ".";
+      }
       draw("chart1", chart1(fert),
-        "Line chart of the total fertility rate by year for every country, with " + HIGHLIGHT + " highlighted.");
+        "Line chart of the total fertility rate by year: the range between the 10th and 90th percentile of countries, their median, and " + HIGHLIGHT + " highlighted in red.");
 
       const key = d => d.iso3 + "_" + d.year;
       const lfpByKey = new Map(lfp.map(d => [key(d), d.value]));
@@ -274,8 +329,10 @@
         .map(d => ({ iso3: d.iso3, country: d.country, year: d.year, tfr: d.value, lfp: lfpByKey.get(key(d)) }))
         .filter(d => d.lfp !== undefined && d.lfp !== null);
       const years = [...new Set(panel.map(d => d.year))].sort((a, b) => a - b);
-      draw("chart2", chart2(panel, years),
-        "Scatter plot of female labour-force participation against the total fertility rate, one dot per country, with a year slider.");
+      const startYear = years.includes(START_YEAR) ? START_YEAR : years[years.length - 1];
+      draw("chart2", chart2(panel, years, startYear),
+        "Scatter plot of female labour-force participation against the total fertility rate, one dot per country, with a year slider.")
+        .then(result => { if (result) result.view.signal("Year", startYear).run(); });   // set the slider explicitly
     } catch (err) {
       showError("chart1", err);
       showError("chart2", err);
