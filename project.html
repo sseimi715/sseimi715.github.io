@@ -16,6 +16,8 @@
     figcaption { color: var(--muted); font-size: .85rem; margin-top: .4rem; }
     .chart { width: 100%; overflow-x: auto; }
     .chart-note { color: var(--muted); font-size: .85rem; }
+    .controls { display: flex; flex-wrap: wrap; gap: .5rem 2rem; margin: 0 0 .5rem; font-size: .95rem; }
+    .controls .vega-bind { display: flex; align-items: center; gap: .5rem; }
     .error { color: #8a1c2b; background: #fdecee; padding: .5rem .75rem; border-radius: 4px; }
     .placeholder { color: var(--muted); font-style: italic; }
     table { border-collapse: collapse; font-size: .85rem; }
@@ -37,7 +39,7 @@
 
   <figure>
     <div id="chart1" class="chart" role="img"></div>
-    <figcaption id="chart1-caption">Source: World Bank, indicator SP.DYN.TFRT.IN. The band covers the 10th to 90th percentile of all countries; thin dark lines are countries below Korea in the latest year. Hover for values.</figcaption>
+    <figcaption id="chart1-caption">Source: World Bank, indicator SP.DYN.TFRT.IN. The band covers the 10th to 90th percentile of the 38 OECD member countries; thin dark lines are OECD countries below Korea in the latest year. Hover for values.</figcaption>
   </figure>
 
   <figure>
@@ -46,8 +48,9 @@
   </figure>
 
   <figure>
+    <div id="chart2-controls" class="controls"></div>
     <div id="chart2" class="chart" role="img"></div>
-    <figcaption>Sources: World Bank, indicators SP.DYN.TFRT.IN and SL.TLF.CACT.FE.ZS (the second is an ILO modelled estimate). Use the slider to change the year.</figcaption>
+    <figcaption>Sources: World Bank, indicators SP.DYN.TFRT.IN and SL.TLF.CACT.FE.ZS (the second is an ILO modelled estimate). Dots are countries in the selected year (blue: OECD members). Dashed line: linear fit for all countries; solid line: OECD members; r is the correlation coefficient. Red: the selected country over time. The lower panel shows r for every year.</figcaption>
   </figure>
 
   <figure>
@@ -82,6 +85,14 @@
   const HIGHLIGHT = "KOR";                   // country highlighted in every chart
   const COLORS = { highlight: "#d1495b", grey: "#7a7a7a", marriage: "#2a9d8f", birth: "#264653", participation: "#1b6ca8" };
   const EMBED_OPTS = { actions: false, renderer: "svg" };
+
+  // The 38 OECD member countries (ISO3 codes). Source: OECD "Members and partners"
+  // (https://www.oecd.org/about/members-and-partners/), checked December 2026. Chart 1 compares
+  // the highlighted country with these members only.
+  const OECD_MEMBERS = new Set([
+    "AUS", "AUT", "BEL", "CAN", "CHL", "COL", "CRI", "CZE", "DNK", "EST", "FIN", "FRA", "DEU",
+    "GRC", "HUN", "ISL", "IRL", "ISR", "ITA", "JPN", "KOR", "LVA", "LTU", "LUX", "MEX", "NLD",
+    "NZL", "NOR", "POL", "PRT", "SVK", "SVN", "ESP", "SWE", "CHE", "TUR", "GBR", "USA" ]);
 
   // ---------------------------------------------------------------------------
   // Helpers
@@ -167,10 +178,10 @@
         encoding: { x, y: y("median") } },
       { data: { values: band }, transform: [{ filter: "datum.year === " + firstYear }],
         mark: { type: "text", align: "left", dx: 6, dy: -9, fontSize: 11, color: dark },
-        encoding: { x, y: y("p90"), text: { value: "10th to 90th percentile of countries" } } },
+        encoding: { x, y: y("p90"), text: { value: "10th to 90th percentile of OECD countries" } } },
       { data: { values: band }, transform: [{ filter: "datum.year === " + firstYear }],
         mark: { type: "text", align: "left", dx: 6, dy: -9, fontSize: 11, color: dark },
-        encoding: { x, y: y("median"), text: { value: "Median of countries" } } },
+        encoding: { x, y: y("median"), text: { value: "Median of OECD countries" } } },
       { data: { values: lower }, mark: { type: "line", color: dark, strokeWidth: 1.2 },
         encoding: { x, y: y("value"), detail: { field: "iso3" }, tooltip: tip } },
       { data: { values: korea },
@@ -234,9 +245,39 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Chart 2: female labour-force participation vs fertility, year slider
+  // Chart 2: female labour-force participation vs fertility rate.
+  //   Upper panel: one dot per country in the selected year, linear fits and the correlation
+  //   coefficient (r) for all countries and for OECD members, plus the path of one chosen country.
+  //   Lower panel: r for every year, with the selected year marked.
+  //   Controls (year slider, country drop-down) are placed in #chart2-controls.
   // ---------------------------------------------------------------------------
-  function chart2(panel, years, startYear) {
+  function pearson(xs, ys) {
+    const n = xs.length;
+    if (n < 3) return null;
+    const mx = xs.reduce((a, b) => a + b, 0) / n, my = ys.reduce((a, b) => a + b, 0) / n;
+    let sxy = 0, sxx = 0, syy = 0;
+    for (let i = 0; i < n; i++) {
+      sxy += (xs[i] - mx) * (ys[i] - my); sxx += (xs[i] - mx) ** 2; syy += (ys[i] - my) ** 2;
+    }
+    return sxx > 0 && syy > 0 ? sxy / Math.sqrt(sxx * syy) : null;
+  }
+
+  function correlationByYear(panel, years) {
+    const rows = [];
+    for (const year of years) {
+      const inYear = panel.filter(d => d.year === year);
+      const groups = [["All countries", inYear], ["OECD members", inYear.filter(d => d.oecd)]];
+      for (const [group, data] of groups) {
+        const r = pearson(data.map(d => d.lfp), data.map(d => d.tfr));
+        if (r !== null) rows.push({ year, group, r, n: data.length });
+      }
+    }
+    return rows;
+  }
+
+  function chart2(panel, years, startYear, countries, startCountry, width) {
+    const maxYear = Math.max(...years);
+    const inYear = "datum.year === Year";
     const x = { field: "lfp", type: "quantitative", scale: { domain: [0, 100] },
                 title: "Female labour-force participation rate (% of women aged 15+)" };
     const y = { field: "tfr", type: "quantitative", scale: { domain: [0, 8] },
@@ -246,24 +287,73 @@
       { field: "year", title: "Year", format: "d" },
       { field: "lfp", title: "Female participation (%)", format: ".1f" },
       { field: "tfr", title: "Fertility rate", format: ".2f" } ];
-    return {
-      $schema: SCHEMA, width: "container", height: 380,
-      autosize: { type: "fit", contains: "padding" },
+    const fitEnc = { x: { field: "lfp", type: "quantitative" }, y: { field: "tfr", type: "quantitative" } };
+    const rLabel = (name, offset) => ({
+      transform: [{ filter: inYear + (name === "OECD members" ? " && datum.oecd" : "") },
+                  { regression: "tfr", on: "lfp", params: true },
+                  { calculate: "(datum.coef[1] < 0 ? -1 : 1) * sqrt(datum.rSquared)", as: "r" },
+                  { calculate: "'" + name + ": r = ' + format(datum.r, '.2f')", as: "label" }],
+      mark: { type: "text", align: "right", baseline: "top", x: "width", dx: -6, y: offset,
+              fontWeight: "bold", color: name === "OECD members" ? COLORS.participation : "#333" },
+      encoding: { text: { field: "label", type: "nominal" } }
+    });
+
+    const scatter = {
+      width, height: 360,
       data: { values: panel },
-      params: [{ name: "Year", value: startYear,
-                 bind: { input: "range", min: Math.min(...years), max: Math.max(...years), step: 1, name: "Year " } }],
-      transform: [{ filter: "datum.year === Year" }],
       layer: [
-        { transform: [{ filter: "datum.iso3 !== '" + HIGHLIGHT + "'" }],
-          mark: { type: "circle", opacity: 0.55, color: COLORS.grey, size: 60 },
-          encoding: { x, y, tooltip } },
-        { transform: [{ filter: "datum.iso3 === '" + HIGHLIGHT + "'" }],
-          mark: { type: "circle", color: COLORS.highlight, size: 220 },
-          encoding: { x, y, tooltip } },
-        { transform: [{ filter: "datum.iso3 === '" + HIGHLIGHT + "'" }],
-          mark: { type: "text", align: "left", dx: 14, fontWeight: "bold", color: COLORS.highlight },
-          encoding: { x, y, text: { value: "Korea" } } }
+        { transform: [{ filter: inYear + " && !datum.oecd" }],
+          mark: { type: "circle", color: COLORS.grey, opacity: 0.45, size: 50 }, encoding: { x, y, tooltip } },
+        { transform: [{ filter: inYear + " && datum.oecd" }],
+          mark: { type: "circle", color: COLORS.participation, opacity: 0.8, size: 60 }, encoding: { x, y, tooltip } },
+        { transform: [{ filter: inYear }, { regression: "tfr", on: "lfp" }],
+          mark: { type: "line", color: "#333", strokeDash: [6, 4], strokeWidth: 2 }, encoding: fitEnc },
+        { transform: [{ filter: inYear + " && datum.oecd" }, { regression: "tfr", on: "lfp" }],
+          mark: { type: "line", color: COLORS.participation, strokeWidth: 2.5 }, encoding: fitEnc },
+        { transform: [{ filter: "datum.country === Country" }],
+          mark: { type: "line", color: COLORS.highlight, opacity: 0.55, strokeWidth: 2,
+                  point: { filled: true, size: 20, color: COLORS.highlight } },
+          encoding: { x, y, order: { field: "year", type: "quantitative" } } },
+        { transform: [{ filter: "datum.country === Country && (datum.year % 10 === 0 || datum.year === " + maxYear + ")" }],
+          mark: { type: "text", dy: -10, fontSize: 11, color: COLORS.highlight },
+          encoding: { x, y, text: { field: "year", type: "quantitative", format: "d" } } },
+        { transform: [{ filter: "datum.country === Country && " + inYear }],
+          mark: { type: "circle", color: COLORS.highlight, size: 220 }, encoding: { x, y, tooltip } },
+        rLabel("All countries", 4),
+        rLabel("OECD members", 22)
       ]
+    };
+
+    const corr = {
+      width, height: 170,
+      data: { values: correlationByYear(panel, years) },
+      layer: [
+        { mark: { type: "rule", color: "#999" }, encoding: { y: { datum: 0 } } },
+        { mark: { type: "line", strokeWidth: 2.5, point: { filled: true, size: 24 } },
+          encoding: {
+            x: { field: "year", type: "quantitative", axis: { format: "d", title: "Year" }, scale: { domain: [Math.min(...years), maxYear] } },
+            y: { field: "r", type: "quantitative", scale: { domain: [-1, 1] },
+                 title: "Correlation r (participation, fertility)" },
+            color: { field: "group", type: "nominal", title: null,
+                     scale: { domain: ["All countries", "OECD members"], range: ["#333", COLORS.participation] },
+                     legend: { orient: "top" } },
+            tooltip: [{ field: "group", title: "Group" }, { field: "year", title: "Year", format: "d" },
+                      { field: "r", title: "Correlation r", format: ".2f" }, { field: "n", title: "Countries" }] } },
+        { mark: { type: "rule", color: COLORS.highlight, strokeDash: [4, 3], strokeWidth: 2 },
+          encoding: { x: { datum: { expr: "Year" }, type: "quantitative" } } }
+      ]
+    };
+
+    return {
+      $schema: SCHEMA,
+      params: [
+        { name: "Year", value: startYear,
+          bind: { input: "range", min: Math.min(...years), max: maxYear, step: 1, name: "Year ", element: "#chart2-controls" } },
+        { name: "Country", value: startCountry,
+          bind: { input: "select", options: countries, name: "Highlight country ", element: "#chart2-controls" } }
+      ],
+      spacing: 22,
+      vconcat: [scatter, corr]
     };
   }
 
@@ -365,26 +455,32 @@
     try {
       const [fert, lfp] = await Promise.all([loadCsv("fertility_rate.csv"), loadCsv("female_lfp.csv")]);
 
-      const low = lowerThanHighlight(fert);
+      const fertOecd = fert.filter(d => OECD_MEMBERS.has(d.iso3));
+      const low = lowerThanHighlight(fertOecd);
       if (low.rows.length > 0 && low.rows.length <= 8) {
         document.getElementById("chart1-caption").textContent +=
           " Below Korea in " + low.lastYear + ": " + low.rows.map(d => d.country).join("; ") + ".";
       }
-      draw("chart1", chart1(fert),
-        "Line chart of the total fertility rate by year: the range between the 10th and 90th percentile of countries, their median, and " + HIGHLIGHT + " highlighted in red.");
+      draw("chart1", chart1(fertOecd),
+        "Line chart of the total fertility rate by year: the range between the 10th and 90th percentile of the 38 OECD countries, their median, and " + HIGHLIGHT + " highlighted in red.");
 
       const key = d => d.iso3 + "_" + d.year;
       const lfpByKey = new Map(lfp.map(d => [key(d), d.value]));
       const panel = fert
-        .map(d => ({ iso3: d.iso3, country: d.country, year: d.year, tfr: d.value, lfp: lfpByKey.get(key(d)) }))
+        .map(d => ({ iso3: d.iso3, country: d.country, year: d.year, tfr: d.value, lfp: lfpByKey.get(key(d)),
+                     oecd: OECD_MEMBERS.has(d.iso3) }))
         .filter(d => d.lfp !== undefined && d.lfp !== null);
       const years = [...new Set(panel.map(d => d.year))].sort((a, b) => a - b);
       const korWidth = Math.max(320, document.getElementById("chart-korea").clientWidth - 90);
       draw("chart-korea", chartCountryOverTime(panel, korWidth),
         "Two stacked line charts for " + HIGHLIGHT + " by year: female labour-force participation (top) and the total fertility rate (bottom).");
       const startYear = years.includes(START_YEAR) ? START_YEAR : years[years.length - 1];
-      draw("chart2", chart2(panel, years, startYear),
-        "Scatter plot of female labour-force participation against the total fertility rate, one dot per country, with a year slider.")
+      const countries = [...new Set(panel.map(d => d.country))].sort((p, q) => p.localeCompare(q));
+      const startCountry = panel.find(d => d.iso3 === HIGHLIGHT).country;
+      const relWidth = Math.max(320, document.getElementById("chart2").clientWidth - 90);
+      draw("chart2", chart2(panel, years, startYear, countries, startCountry, relWidth),
+        "Scatter plot of female labour-force participation against the total fertility rate for the selected year, with linear fits, " +
+        "and a line chart of the correlation coefficient for every year.")
         .then(result => { if (result) result.view.signal("Year", startYear).run(); });   // set the slider explicitly
     } catch (err) {
       showError("chart1", err);
