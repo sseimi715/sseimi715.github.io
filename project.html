@@ -45,7 +45,7 @@
   <figure>
     <div id="chart2-controls" class="controls"></div>
     <div id="chart2" class="chart" role="img"></div>
-    <figcaption>Sources: World Bank, indicators SP.DYN.TFRT.IN and SL.TLF.CACT.FE.ZS (the second is an ILO modelled estimate). Dots are countries in the selected year (blue: OECD members, grey: other countries; red: the highlighted country). Dashed line: linear fit for all countries; solid line: OECD members; r is the correlation coefficient. The lower panel shows r for every year.</figcaption>
+    <figcaption>Sources: World Bank, indicators SP.DYN.TFRT.IN and SL.TLF.CACT.FE.ZS (the second is an ILO modelled estimate). Dots are countries in the selected year (blue: OECD members, grey: other countries; red: the highlighted country). Dashed line: linear fit for all countries; solid line: OECD members; r is the correlation coefficient. The dotted red segment and the number next to the highlighted country show how far it lies below (\u2212) or above (+) the OECD line, in births per woman. The lower panel shows r for every year.</figcaption>
   </figure>
 
   <figure>
@@ -156,7 +156,9 @@
 
   // One panel: the highlighted country against the OECD members (band = 10th to 90th percentile,
   // dark line = median). Rows are {iso3, country, year, value} for the OECD members only.
-  function comparisonPanel(rows, cfg) {
+  function comparisonPanel(allRows, cfg) {
+    // keep only the years of the shared x range, so both panels end at the same year
+    const rows = allRows.filter(d => d.year >= cfg.xDomain[0] && d.year <= cfg.xDomain[1]);
     const korea = rows.filter(d => d.iso3 === HIGHLIGHT);
     const koreaYears = korea.map(d => d.year);
     const firstKorea = Math.min(...koreaYears), lastYear = Math.max(...koreaYears);
@@ -204,7 +206,7 @@
         encoding: { x, y: y("value"), text: { field: "label", type: "nominal" } } },
       { data: { values: korea },
         transform: [{ filter: "datum.year === " + firstKorea }, { calculate: fmtCall(), as: "label" }],
-        mark: { type: "text", align: "left", dx: 4, dy: -12, fontWeight: "bold", color: COLORS.highlight },
+        mark: { type: "text", align: "left", dx: 4, dy: 15, fontWeight: "bold", color: COLORS.highlight },
         encoding: { x, y: y("value"), text: { field: "label", type: "nominal" } } });
 
     return { width: cfg.width, height: cfg.height, layer: layers };
@@ -243,6 +245,28 @@
       sxy += (xs[i] - mx) * (ys[i] - my); sxx += (xs[i] - mx) ** 2; syy += (ys[i] - my) ** 2;
     }
     return sxx > 0 && syy > 0 ? sxy / Math.sqrt(sxx * syy) : null;
+  }
+
+  // For every year: a least-squares line (fertility on participation) through the OECD members.
+  // Each row gets fit = the value on that line at its own participation rate and resid = tfr - fit,
+  // i.e. how far the country is below (negative) or above the OECD line.
+  function addOecdFit(panel, years) {
+    for (const year of years) {
+      const inYear = panel.filter(d => d.year === year);
+      const oecd = inYear.filter(d => d.oecd);
+      const n = oecd.length;
+      let slope = null, icpt = null;
+      if (n >= 3) {
+        const mx = oecd.reduce((a, d) => a + d.lfp, 0) / n, my = oecd.reduce((a, d) => a + d.tfr, 0) / n;
+        let sxy = 0, sxx = 0;
+        oecd.forEach(d => { sxy += (d.lfp - mx) * (d.tfr - my); sxx += (d.lfp - mx) ** 2; });
+        if (sxx > 0) { slope = sxy / sxx; icpt = my - slope * mx; }
+      }
+      inYear.forEach(d => {
+        d.fit = slope === null ? null : icpt + slope * d.lfp;
+        d.resid = slope === null ? null : d.tfr - d.fit;
+      });
+    }
   }
 
   function correlationByYear(panel, years) {
@@ -305,9 +329,14 @@
     scatterLayers.push(
       { transform: [{ filter: picked + " && " + inYear }],
         mark: { type: "circle", color: COLORS.highlight, size: 220 }, encoding: { x, y, tooltip } },
-      { transform: [{ filter: picked + " && " + inYear }],
-        mark: { type: "text", align: "left", dx: 12, fontWeight: "bold", color: COLORS.highlight },
-        encoding: { x, y, text: { field: "country", type: "nominal" } } },
+      { transform: [{ filter: picked + " && " + inYear + " && isValid(datum.fit)" }],
+        mark: { type: "rule", color: COLORS.highlight, strokeDash: [3, 3], strokeWidth: 2 },
+        encoding: { x: { field: "lfp", type: "quantitative" }, y: { field: "tfr", type: "quantitative" }, y2: { field: "fit" } } },
+      { transform: [{ filter: picked + " && " + inYear },
+                    { calculate: "isValid(datum.resid) ? datum.country + ': ' + (datum.resid < 0 ? '\u2212' : '+') + format(abs(datum.resid), '.1f') + ' vs OECD line' : datum.country",
+                      as: "label" }],
+        mark: { type: "text", align: "center", dy: 20, fontWeight: "bold", color: COLORS.highlight },
+        encoding: { x, y, text: { field: "label", type: "nominal" } } },
       rLabel("All countries", 4),
       rLabel("OECD members", 22));
 
@@ -467,11 +496,14 @@
                      oecd: OECD_MEMBERS.has(d.iso3) }))
         .filter(d => d.lfp !== undefined && d.lfp !== null);
       const years = [...new Set(panel.map(d => d.year))].sort((a, b) => a - b);
+      addOecdFit(panel, years);
       const xDomain = [years[0], years[years.length - 1]];          // same year range in every time-series panel
       const plotWidth = Math.max(320, document.getElementById("chart1").clientWidth - Y_EXTENT - LABEL_ROOM - 20);
 
       const low = lowerThanHighlight(fertOecd);
-      if (low.rows.length > 0 && low.rows.length <= 8) {
+      if (low.rows.length === 0) {
+        document.getElementById("chart1-caption").textContent += " In " + low.lastYear + " no OECD member has a lower fertility rate than Korea.";
+      } else if (low.rows.length <= 8) {
         document.getElementById("chart1-caption").textContent +=
           " Below Korea in " + low.lastYear + ": " + low.rows.map(d => d.country).join("; ") + ".";
       }
