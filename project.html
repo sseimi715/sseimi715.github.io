@@ -41,6 +41,11 @@
   </figure>
 
   <figure>
+    <div id="chart-korea" class="chart" role="img"></div>
+    <figcaption>Sources: World Bank, indicators SL.TLF.CACT.FE.ZS (an ILO modelled estimate) and SP.DYN.TFRT.IN. Korea only; the first and last values are printed on each line.</figcaption>
+  </figure>
+
+  <figure>
     <div id="chart2" class="chart" role="img"></div>
     <figcaption>Sources: World Bank, indicators SP.DYN.TFRT.IN and SL.TLF.CACT.FE.ZS (the second is an ILO modelled estimate). Use the slider to change the year.</figcaption>
   </figure>
@@ -75,7 +80,7 @@
   const COMPARISON_YEAR = 2019;              // year used for the cross-country marriage / birth chart
   const START_YEAR = 2019;                   // year the slider in chart 2 starts at
   const HIGHLIGHT = "KOR";                   // country highlighted in every chart
-  const COLORS = { highlight: "#d1495b", grey: "#7a7a7a", marriage: "#2a9d8f", birth: "#264653" };
+  const COLORS = { highlight: "#d1495b", grey: "#7a7a7a", marriage: "#2a9d8f", birth: "#264653", participation: "#1b6ca8" };
   const EMBED_OPTS = { actions: false, renderer: "svg" };
 
   // ---------------------------------------------------------------------------
@@ -180,6 +185,51 @@
       padding: { left: 5, top: 5, bottom: 5, right: 50 },
       autosize: { type: "fit", contains: "padding" },
       layer: layers
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // Chart for the highlighted country only: two stacked panels sharing the year axis
+  // (female labour-force participation on top, fertility rate below). Stacked panels
+  // are used instead of a dual-axis chart, which can exaggerate the link between series.
+  // ---------------------------------------------------------------------------
+  function chartCountryOverTime(panel, width) {
+    const rows = panel.filter(d => d.iso3 === HIGHLIGHT);
+    const years = rows.map(d => d.year);
+    const y0 = Math.min(...years), y1 = Math.max(...years);
+    const tooltip = [
+      { field: "year", title: "Year", format: "d" },
+      { field: "lfp", title: "Female participation (%)", format: ".1f" },
+      { field: "tfr", title: "Fertility rate", format: ".2f" } ];
+
+    const makePanel = (field, title, color, domain, fmt, showXAxis) => {
+      const x = { field: "year", type: "quantitative", scale: { domain: [y0, y1] },
+                  axis: showXAxis ? { format: "d", title: "Year" } : { labels: false, ticks: false, title: null } };
+      const y = { field: field, type: "quantitative", scale: { domain: domain }, title: title };
+      const valueText = { field: field, type: "quantitative", format: fmt };
+      return {
+        width: width, height: 150,
+        layer: [
+          { mark: { type: "line", color: color, strokeWidth: 3, point: { filled: true, size: 28, color: color } },
+            encoding: { x, y, tooltip } },
+          { transform: [{ filter: "datum.year === " + y0 }],
+            mark: { type: "text", align: "left", dx: 4, dy: -12, fontWeight: "bold", color: color },
+            encoding: { x, y, text: valueText } },
+          { transform: [{ filter: "datum.year === " + y1 }],
+            mark: { type: "text", align: "right", dx: -4, dy: -12, fontWeight: "bold", color: color },
+            encoding: { x, y, text: valueText } }
+        ]
+      };
+    };
+
+    return {
+      $schema: SCHEMA,
+      data: { values: rows },
+      spacing: 6,
+      vconcat: [
+        makePanel("lfp", "Female participation (%)", COLORS.participation, [30, 70], ".1f", false),
+        makePanel("tfr", "Fertility rate (births per woman)", COLORS.highlight, [0, 2.5], ".2f", true)
+      ]
     };
   }
 
@@ -329,6 +379,9 @@
         .map(d => ({ iso3: d.iso3, country: d.country, year: d.year, tfr: d.value, lfp: lfpByKey.get(key(d)) }))
         .filter(d => d.lfp !== undefined && d.lfp !== null);
       const years = [...new Set(panel.map(d => d.year))].sort((a, b) => a - b);
+      const korWidth = Math.max(320, document.getElementById("chart-korea").clientWidth - 90);
+      draw("chart-korea", chartCountryOverTime(panel, korWidth),
+        "Two stacked line charts for " + HIGHLIGHT + " by year: female labour-force participation (top) and the total fertility rate (bottom).");
       const startYear = years.includes(START_YEAR) ? START_YEAR : years[years.length - 1];
       draw("chart2", chart2(panel, years, startYear),
         "Scatter plot of female labour-force participation against the total fertility rate, one dot per country, with a year slider.")
