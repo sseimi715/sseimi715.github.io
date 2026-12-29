@@ -39,7 +39,7 @@
 
   <figure>
     <div id="chart1" class="chart" role="img"></div>
-    <figcaption id="chart1-caption">Sources: OECD, hours actually worked per worker (Korea&rsquo;s series starts in 2008); World Bank, SL.TLF.CACT.FE.ZS (an ILO modelled estimate) and SP.DYN.TFRT.IN. In every panel the band covers the 10th to 90th percentile of the 38 OECD member countries and the dark line is their median; the first and last values for Korea are printed. Thin dark lines in the lower panel: OECD countries below Korea in the latest year. Hover for values.</figcaption>
+    <figcaption id="chart1-caption">Sources: <span id="hours-source">OECD, hours actually worked per worker (Korea&rsquo;s series starts in 2008)</span>; World Bank, SL.TLF.CACT.FE.ZS (an ILO modelled estimate) and SP.DYN.TFRT.IN. In every panel the band covers the 10th to 90th percentile of the 38 OECD member countries and the dark line is their median; the first and last values for Korea are printed. Thin dark lines in the lower panel: OECD countries below Korea in the latest year. Hover for values.</figcaption>
   </figure>
 
   <figure>
@@ -183,7 +183,8 @@
     const firstYear = band[0].year;
 
     const x = { field: "year", type: "quantitative", scale: { domain: cfg.xDomain },
-                axis: cfg.showXAxis ? { format: "d", title: "Year", grid: false }
+                axis: cfg.showXAxis ? { format: "d", title: cfg.xTitle === undefined ? "Year" : cfg.xTitle, grid: false,
+                                            values: Array.from({ length: Math.floor((cfg.xDomain[1] - cfg.xDomain[0]) / 4) + 1 }, (_, i) => cfg.xDomain[0] + 4 * i) }
                                     : { labels: false, ticks: false, title: null, grid: false } };
     const y = f => ({ field: f, type: "quantitative", title: cfg.title, scale: cfg.scale,
                       axis: { ...Y_AXIS, grid: false } });
@@ -201,11 +202,12 @@
         encoding: { x, y: y("median") } }
     ];
     if (cfg.bandLabels) {
-      const bandLabel = (field, text) => ({ data: { values: band }, transform: [{ filter: "datum.year === " + firstYear }],
-        mark: { type: "text", align: "left", dx: 6, dy: -9, fontSize: 13, color: dark },
+      // both labels sit inside the band, each just below the line it names, so they stay clear of a country line that starts above the band
+      const bandLabel = (field, text, dy) => ({ data: { values: band }, transform: [{ filter: "datum.year === " + firstYear }],
+        mark: { type: "text", align: "left", dx: 6, dy: dy, fontSize: 13, color: dark },
         encoding: { x, y: y(field), text: { value: text } } });
-      layers.push(bandLabel("p90", "10th to 90th percentile of OECD countries"),
-                  bandLabel("median", "Median of OECD countries"));
+      layers.push(bandLabel("p90", "10th to 90th percentile of OECD countries", 16),
+                  bandLabel("median", "Median of OECD countries", 16));
     }
     if (cfg.lowerLines) {
       const lowerIso = new Set(lowerThanHighlight(rows).rows.map(d => d.iso3));
@@ -242,17 +244,17 @@
     const first = !hoursOecd;       // the band labels go on the top panel, whichever panel that is
     if (hoursOecd) {
       panels.push(comparisonPanel(hoursOecd, { title: "Hours worked per worker (hours per year)", tipTitle: "Hours per year",
-        scale: { domain: hoursDomain(hoursOecd, xDomain) }, fmt: ",.0f", showXAxis: false, bandLabels: true, lowerLines: false,
+        scale: { domain: hoursDomain(hoursOecd, xDomain) }, fmt: ",.0f", showXAxis: true, xTitle: null, bandLabels: true, lowerLines: false,
         width: width, height: 170, xDomain: xDomain }));
     }
     panels.push(comparisonPanel(lfpOecd, { title: "Female participation (%)", tipTitle: "Female participation (%)",
-      scale: { domain: [30, 85] }, fmt: ".1f", showXAxis: false, bandLabels: first, lowerLines: false,
+      scale: { domain: [30, 85] }, fmt: ".1f", showXAxis: true, xTitle: null, bandLabels: first, lowerLines: false,
       width: width, height: 170, xDomain: xDomain }));
     panels.push(comparisonPanel(fertOecd, { title: "Fertility rate (births per woman)", tipTitle: "Fertility rate",
-      scale: { domain: [0, 3.5] }, fmt: ".2f", showXAxis: true, bandLabels: false, lowerLines: true,
+      scale: { domain: [0, 3.5] }, fmt: ".2f", showXAxis: true, xTitle: "Year", bandLabels: false, lowerLines: true,
       width: width, height: 170, xDomain: xDomain }));
     return {
-      $schema: SCHEMA, spacing: 44, padding: { left: 5, top: 32, bottom: 5, right: PAD_RIGHT },
+      $schema: SCHEMA, spacing: 62, padding: { left: 5, top: 32, bottom: 5, right: PAD_RIGHT },
       vconcat: panels
     };
   }
@@ -636,17 +638,14 @@
 
       const low = lowerThanHighlight(fertOecd);
       if (low.rows.length === 0) {
-        document.getElementById("chart1-caption").textContent += " In " + low.lastYear + " no OECD member has a lower fertility rate than Korea.";
+        document.getElementById("chart1-caption").append(" In " + low.lastYear + " no OECD member has a lower fertility rate than Korea.");
       } else if (low.rows.length <= 8) {
-        document.getElementById("chart1-caption").textContent +=
-          " Below Korea in " + low.lastYear + ": " + low.rows.map(d => d.country).join("; ") + ".";
+        document.getElementById("chart1-caption").append(
+          " Below Korea in " + low.lastYear + ": " + low.rows.map(d => d.country).join("; ") + ".");
       }
       const hoursData = await loadHours();
       const hoursOecd = hoursData ? hoursData.rows.filter(d => OECD_MEMBERS.has(d.iso3)) : null;
-      if (hoursData) {
-        const cap = document.getElementById("chart1-caption");
-        cap.innerHTML = cap.innerHTML.replace(/Sources: OECD, hours actually worked per worker \(Korea&rsquo;s series starts in 2008\);/, "Sources: " + hoursData.label + ";");
-      }
+      if (hoursData) document.getElementById("hours-source").textContent = hoursData.label;
       draw("chart1", chartVsOecd(fertOecd, lfpOecd, hoursOecd, plotWidth, xDomain),
         "Stacked line charts by year, each comparing " + HIGHLIGHT + " with the 10th to 90th percentile and the median of the 38 OECD countries: " +
         "hours worked per worker, female labour-force participation and the total fertility rate.");
