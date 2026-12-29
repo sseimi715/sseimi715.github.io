@@ -28,5 +28,35 @@
     "rows": 2270,
     "source": "OECD Family Database SF2.4 (Excel)",
     "collected_on": "2026-12-28"
+  },
+  "kosis_graduation_period": {
+    "file": "kosis_graduation_period.csv",
+    "rows": 270,
+    "source": "KOSIS Open API (성 및 학제별 대학졸업소요기간)",
+    "collected_on": "2026-12-29"
+  },
+  "kosis_first_job_period": {
+    "file": "kosis_first_job_period.csv",
+    "rows": 891,
+    "source": "KOSIS Open API (성별/첫 취업 소요기간 및 평균소요기간 (졸업/중퇴 취업유경험자))",
+    "collected_on": "2026-12-29"
+  },
+  "kosis_age_first_marriage": {
+    "file": "kosis_age_first_marriage.csv",
+    "rows": 1310,
+    "source": "KOSIS Open API (시도별 평균초혼연령)",
+    "collected_on": "2026-12-29"
+  },
+  "kosis_age_first_birth_mother": {
+    "file": "kosis_age_first_birth_mother.csv",
+    "rows": 3564,
+    "source": "KOSIS Open API (시도/출산순위별 모의 평균 출산연령)",
+    "collected_on": "2026-12-29"
+  },
+  "korea_segments": {
+    "file": "korea_segments.csv",
+    "rows": 76,
+    "source": "Derived from four KOSIS tables; assumes entry at age 18",
+    "collected_on": "2026-12-29"
   }
 }
