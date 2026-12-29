@@ -19,7 +19,7 @@ Setup
 
 Usage
   python collect_data.py              # run all sources
-  python collect_data.py --only wb    # run one source: wb | owid | cmr | hours | kosis
+  python collect_data.py --only wb    # run one source: wb | owid | cmr | hours_pwt | hours | kosis
 """
 
 import argparse
@@ -65,6 +65,12 @@ OWID_URL = (
 # Crude marriage rate (marriages per 1,000 people), OECD Family Database SF3.1 via Our World in Data
 OWID_CMR_URL = (
     "https://ourworldindata.org/grapher/marriage-rate-per-1000-inhabitants.csv"
+    "?v=1&csvType=full&useColumnShortNames=false"
+)
+
+# Average annual hours worked per worker, Penn World Table via Our World in Data (long series: Korea from 1950)
+OWID_HOURS_URL = (
+    "https://ourworldindata.org/grapher/annual-working-hours-per-worker.csv"
     "?v=1&csvType=full&useColumnShortNames=false"
 )
 
@@ -162,6 +168,10 @@ def run_cmr():
     return fetch_owid(OWID_CMR_URL, "crude_marriage_rate", "Our World in Data / OECD Family Database SF3.1 (marriages per 1,000 people)")
 
 
+def run_hours_pwt():
+    return fetch_owid(OWID_HOURS_URL, "hours_worked_pwt", "Our World in Data / Penn World Table: average annual hours worked per worker")
+
+
 def run_hours():
     r = requests.get(HOURS_URL, headers=HEADERS, timeout=60)
     r.raise_for_status()
@@ -195,7 +205,7 @@ def run_kosis():
 # Main
 # ----------------------------------------------------------------------------
 
-SOURCES = {"wb": run_wb, "owid": run_owid, "cmr": run_cmr, "hours": run_hours, "kosis": run_kosis}
+SOURCES = {"wb": run_wb, "owid": run_owid, "cmr": run_cmr, "hours_pwt": run_hours_pwt, "hours": run_hours, "kosis": run_kosis}
 
 
 def main():
