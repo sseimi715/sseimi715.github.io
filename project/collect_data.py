@@ -19,7 +19,7 @@ Setup
 
 Usage
   python collect_data.py              # run all sources
-  python collect_data.py --only wb    # run one source: wb | owid | kosis
+  python collect_data.py --only wb    # run one source: wb | owid | cmr | hours | kosis
 """
 
 import argparse
@@ -62,6 +62,16 @@ OWID_URL = (
 # (Open API site > Statistics data > select table > generate URL),
 # choose JSON, and paste it here. The apiKey part is replaced automatically
 # with KOSIS_KEY from .env, so it is fine to leave a dummy value.
+# Crude marriage rate (marriages per 1,000 people), OECD Family Database SF3.1 via Our World in Data
+OWID_CMR_URL = (
+    "https://ourworldindata.org/grapher/marriage-rate-per-1000-inhabitants.csv"
+    "?v=1&csvType=full&useColumnShortNames=false"
+)
+
+# Average annual hours actually worked per worker (OECD dataflow DF_AVG_ANN_HRS_WKD). The OECD API is not
+# used directly: this open copy on GitHub (datasets/hours-worked-by-country) was built from it, one CSV file.
+HOURS_URL = "https://raw.githubusercontent.com/datasets/hours-worked-by-country/main/data/hours-worked.csv"
+
 KOSIS_URLS = {
     # "mean_age_first_marriage_region": "https://kosis.kr/openapi/...&apiKey=XXXX&...",
     # "youth_survey_graduation_period": "https://kosis.kr/openapi/...&apiKey=XXXX&...",
@@ -131,8 +141,8 @@ def run_wb():
 # ----------------------------------------------------------------------------
 
 
-def run_owid():
-    r = requests.get(OWID_URL, headers=HEADERS, timeout=60)
+def fetch_owid(url, name, note):
+    r = requests.get(url, headers=HEADERS, timeout=60)
     r.raise_for_status()
     df = pd.read_csv(io.StringIO(r.text))
     value_col = [c for c in df.columns if c not in ("Entity", "Code", "Year")][0]
@@ -141,12 +151,25 @@ def run_owid():
     )
     df = df[["country", "iso3", "year", "value"]].dropna(subset=["iso3", "value"])
     df = df.sort_values(["iso3", "year"]).reset_index(drop=True)
-    return {"mean_age_first_marriage_women": (df, "Our World in Data / OECD Family Database")}
+    return {name: (df, note)}
 
 
-# ----------------------------------------------------------------------------
-# KOSIS
-# ----------------------------------------------------------------------------
+def run_owid():
+    return fetch_owid(OWID_URL, "mean_age_first_marriage_women", "Our World in Data / OECD Family Database")
+
+
+def run_cmr():
+    return fetch_owid(OWID_CMR_URL, "crude_marriage_rate", "Our World in Data / OECD Family Database SF3.1 (marriages per 1,000 people)")
+
+
+def run_hours():
+    r = requests.get(HOURS_URL, headers=HEADERS, timeout=60)
+    r.raise_for_status()
+    df = pd.read_csv(io.StringIO(r.text))
+    df = df.rename(columns={"country_code": "iso3", "hours_per_worker": "value"})
+    df = df[["country", "iso3", "year", "value"]].dropna(subset=["iso3", "value"])
+    df = df.sort_values(["iso3", "year"]).reset_index(drop=True)
+    return {"hours_worked": (df, "OECD average annual hours actually worked per worker (open copy: datasets/hours-worked-by-country)")}
 
 
 def fetch_kosis(url_template):
@@ -172,7 +195,7 @@ def run_kosis():
 # Main
 # ----------------------------------------------------------------------------
 
-SOURCES = {"wb": run_wb, "owid": run_owid, "kosis": run_kosis}
+SOURCES = {"wb": run_wb, "owid": run_owid, "cmr": run_cmr, "hours": run_hours, "kosis": run_kosis}
 
 
 def main():
@@ -181,7 +204,7 @@ def main():
     args = parser.parse_args()
 
     selected = [args.only] if args.only else list(SOURCES)
-    meta_path = DATA_DIR / "_meta.json"
+    meta_path = DATA_DIR / "meta.json"
     meta = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {}
     failures = []
 
