@@ -39,13 +39,18 @@
 
   <figure>
     <div id="chart1" class="chart" role="img"></div>
-    <figcaption id="chart1-caption">Sources: World Bank, indicators SL.TLF.CACT.FE.ZS (an ILO modelled estimate) and SP.DYN.TFRT.IN. In both panels the band covers the 10th to 90th percentile of the 38 OECD member countries and the dark line is their median; the first and last values for Korea are printed. Thin dark lines in the lower panel: OECD countries below Korea in the latest year. Hover for values.</figcaption>
+    <figcaption id="chart1-caption">Sources: OECD, hours actually worked per worker (Korea&rsquo;s series starts in 2008); World Bank, SL.TLF.CACT.FE.ZS (an ILO modelled estimate) and SP.DYN.TFRT.IN. In every panel the band covers the 10th to 90th percentile of the 38 OECD member countries and the dark line is their median; the first and last values for Korea are printed. Thin dark lines in the lower panel: OECD countries below Korea in the latest year. Hover for values.</figcaption>
   </figure>
 
   <figure>
     <div id="chart2-controls" class="controls"></div>
     <div id="chart2" class="chart" role="img"></div>
     <figcaption id="chart2-caption">Sources: World Bank, indicators SP.DYN.TFRT.IN and SL.TLF.CACT.FE.ZS (the second is an ILO modelled estimate). Dots are countries in the selected year (blue: OECD members, grey: other countries; red: the highlighted country). Dashed line: linear fit for all countries; solid line: OECD members; r is the correlation coefficient. The dotted red segment and the number next to the highlighted country show how far it lies below (&minus;) or above (+) the OECD line, in births per woman.</figcaption>
+  </figure>
+
+  <figure>
+    <div id="chart-hours" class="chart" role="img"></div>
+    <figcaption id="chart-hours-caption">Sources: OECD, average annual hours actually worked per worker; World Bank, SP.DYN.TFRT.IN; OECD Family Database, SF2.4. OECD countries with data. Orange: countries where fewer than 10% of births are outside marriage. Dashed line: linear fit; r is the correlation coefficient; the dotted segment is Korea's distance from the line, in births per woman.</figcaption>
   </figure>
 
   <figure>
@@ -227,17 +232,23 @@
   // Two stacked panels with a shared year axis: female participation (top) and fertility (bottom),
   // each showing the highlighted country against the OECD members. Stacked panels are used instead
   // of a dual-axis chart, which can exaggerate the link between two series.
-  function chartVsOecd(fertOecd, lfpOecd, width, xDomain) {
+  function chartVsOecd(fertOecd, lfpOecd, hoursOecd, width, xDomain) {
+    const panels = [];
+    const first = !hoursOecd;       // the band labels go on the top panel, whichever panel that is
+    if (hoursOecd) {
+      panels.push(comparisonPanel(hoursOecd, { title: "Hours worked per worker (hours per year)", tipTitle: "Hours per year",
+        scale: { domain: [1200, 2400] }, fmt: ",.0f", showXAxis: false, bandLabels: true, lowerLines: false,
+        width: width, height: 170, xDomain: xDomain }));
+    }
+    panels.push(comparisonPanel(lfpOecd, { title: "Female participation (%)", tipTitle: "Female participation (%)",
+      scale: { domain: [30, 85] }, fmt: ".1f", showXAxis: false, bandLabels: first, lowerLines: false,
+      width: width, height: 170, xDomain: xDomain }));
+    panels.push(comparisonPanel(fertOecd, { title: "Fertility rate (births per woman)", tipTitle: "Fertility rate",
+      scale: { domain: [0, 3.5] }, fmt: ".2f", showXAxis: true, bandLabels: false, lowerLines: true,
+      width: width, height: 170, xDomain: xDomain }));
     return {
       $schema: SCHEMA, spacing: 44, padding: { left: 5, top: 32, bottom: 5, right: PAD_RIGHT },
-      vconcat: [
-        comparisonPanel(lfpOecd, { title: "Female participation (%)", tipTitle: "Female participation (%)",
-          scale: { domain: [30, 85] }, fmt: ".1f", showXAxis: false, bandLabels: true, lowerLines: false,
-          width: width, height: 200, xDomain: xDomain }),
-        comparisonPanel(fertOecd, { title: "Fertility rate (births per woman)", tipTitle: "Fertility rate",
-          scale: { domain: [0, 3.5] }, fmt: ".2f", showXAxis: true, bandLabels: false, lowerLines: true,
-          width: width, height: 200, xDomain: xDomain })
-      ]
+      vconcat: panels
     };
   }
 
@@ -402,6 +413,59 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Chart: annual hours worked against the fertility rate across OECD countries (one year).
+  //   Orange: countries where fewer than 10% of births are outside marriage (Korea is red).
+  // ---------------------------------------------------------------------------
+  function chartHours(rows, width) {
+    const n = rows.length;
+    const mx = rows.reduce((a, d) => a + d.hours, 0) / n, my = rows.reduce((a, d) => a + d.tfr, 0) / n;
+    let sxy = 0, sxx = 0;
+    rows.forEach(d => { sxy += (d.hours - mx) * (d.tfr - my); sxx += (d.hours - mx) ** 2; });
+    const slope = sxy / sxx, icpt = my - slope * mx;
+    const r = pearson(rows.map(d => d.hours), rows.map(d => d.tfr));
+    const korea = rows.find(d => d.iso3 === HIGHLIGHT);
+    const others = rows.filter(d => d.iso3 !== HIGHLIGHT);
+    const gated = others.filter(d => d.gated);
+    const xs = rows.map(d => d.hours), ys = rows.map(d => d.tfr);
+    const xScale = { zero: false, domain: [Math.floor((Math.min(...xs) - 40) / 100) * 100, Math.ceil((Math.max(...xs) + 40) / 100) * 100] };
+    const yScale = { zero: false, domain: [Math.floor((Math.min(...ys) - 0.2) * 2) / 2, Math.ceil((Math.max(...ys) + 0.2) * 2) / 2] };
+    const x = { field: "hours", type: "quantitative", scale: xScale, axis: { grid: false, format: ",.0f" },
+                title: "Hours worked per worker (hours per year), " + COMPARISON_YEAR };
+    const y = { field: "tfr", type: "quantitative", scale: yScale, axis: Y_AXIS, title: "Fertility rate (births per woman)" };
+    const tip = [
+      { field: "country", title: "Country" },
+      { field: "hours", title: "Hours per year", format: ",.0f" },
+      { field: "tfr", title: "Fertility rate", format: ".2f" },
+      { field: "share", title: "Births outside marriage (%)", format: ".1f" } ];
+    const fitLine = [{ hours: xScale.domain[0], tfr: icpt + slope * xScale.domain[0] },
+                     { hours: xScale.domain[1], tfr: icpt + slope * xScale.domain[1] }];
+    const layers = [
+      { data: { values: fitLine }, mark: { type: "line", color: "#333", strokeDash: [6, 4], strokeWidth: 2 },
+        encoding: { x: { field: "hours", type: "quantitative", scale: xScale }, y: { field: "tfr", type: "quantitative", scale: yScale } } },
+      { data: { values: others.filter(d => !d.gated) }, mark: { type: "circle", color: COLORS.participation, opacity: 0.75, size: 80 }, encoding: { x, y, tooltip: tip } },
+      { data: { values: gated }, mark: { type: "circle", color: "#f4a261", opacity: 0.95, size: 120 }, encoding: { x, y, tooltip: tip } },
+      { data: { values: gated }, mark: { type: "text", align: "left", dx: 10, dy: -8, fontWeight: "bold", color: "#c76b1a" },
+        encoding: { x, y, text: { field: "country", type: "nominal" } } }
+    ];
+    if (korea) {
+      const fit = icpt + slope * korea.hours, resid = korea.tfr - fit;
+      const korLabel = "Korea: " + (resid < 0 ? "\u2212" : "+") + Math.abs(resid).toFixed(1) + " vs OECD line";
+      layers.push(
+        { data: { values: [{ hours: korea.hours, tfr: korea.tfr, fit: fit }] },
+          mark: { type: "rule", color: COLORS.highlight, strokeDash: [3, 3], strokeWidth: 2 },
+          encoding: { x: { field: "hours", type: "quantitative", scale: xScale }, y: { field: "tfr", type: "quantitative", scale: yScale }, y2: { field: "fit" } } },
+        { data: { values: [korea] }, mark: { type: "circle", color: COLORS.highlight, size: 220 }, encoding: { x, y, tooltip: tip } },
+        { data: { values: [{ hours: korea.hours, tfr: korea.tfr, label: korLabel }] },
+          mark: { type: "text", align: "right", dx: -10, dy: 18, fontWeight: "bold", color: COLORS.highlight },
+          encoding: { x, y, text: { field: "label", type: "nominal" } } });
+    }
+    layers.push({ data: { values: [{ label: "r = " + (r === null ? "n/a" : (r < 0 ? "\u2212" : "+") + Math.abs(r).toFixed(2)) + " across " + n + " countries" }] },
+      mark: { type: "text", align: "left", baseline: "top", x: 8, y: 8, fontWeight: "bold", color: "#333" },
+      encoding: { text: { field: "label", type: "nominal" } } });
+    return { $schema: SCHEMA, width: width, height: 380, padding: { left: 5, top: 32, bottom: 5, right: PAD_RIGHT }, layer: layers };
+  }
+
+  // ---------------------------------------------------------------------------
   // Chart 3: dumbbell, mean age at first marriage vs at first birth, grouped by
   //          the share of births outside marriage
   // ---------------------------------------------------------------------------
@@ -560,9 +624,11 @@
         document.getElementById("chart1-caption").textContent +=
           " Below Korea in " + low.lastYear + ": " + low.rows.map(d => d.country).join("; ") + ".";
       }
-      draw("chart1", chartVsOecd(fertOecd, lfpOecd, plotWidth, xDomain),
-        "Two stacked line charts by year, each comparing " + HIGHLIGHT + " with the 10th to 90th percentile and the median of the 38 OECD countries: " +
-        "female labour-force participation (top) and the total fertility rate (bottom).");
+      let hoursOecd = null;
+      try { hoursOecd = (await loadCsv("hours_worked.csv")).filter(d => OECD_MEMBERS.has(d.iso3)); } catch (e) { hoursOecd = null; }
+      draw("chart1", chartVsOecd(fertOecd, lfpOecd, hoursOecd, plotWidth, xDomain),
+        "Stacked line charts by year, each comparing " + HIGHLIGHT + " with the 10th to 90th percentile and the median of the 38 OECD countries: " +
+        "hours worked per worker, female labour-force participation and the total fertility rate.");
 
       const startYear = years.includes(START_YEAR) ? START_YEAR : years[years.length - 1];
       const countries = [...new Set(panel.map(d => d.country))].sort((p, q) => p.localeCompare(q));
@@ -591,6 +657,20 @@
         "first job to first marriage (the remainder) and first marriage to first birth.");
     } catch (err) {
       showError("chart4", err);
+    }
+
+    try {
+      const [fert2, hours2, nonmarital2] = await Promise.all([loadCsv("fertility_rate.csv"), loadCsv("hours_worked.csv"), loadCsv("share_births_outside_marriage.csv")]);
+      const tfrByIso = new Map(fert2.filter(d => d.year === COMPARISON_YEAR).map(d => [d.iso3, d.value]));
+      const shareByIso = new Map(nonmarital2.filter(d => d.year === COMPARISON_YEAR).map(d => [d.iso3, d.value]));
+      const hourRows = hours2.filter(d => d.year === COMPARISON_YEAR && OECD_MEMBERS.has(d.iso3) && tfrByIso.has(d.iso3))
+        .map(d => ({ iso3: d.iso3, country: d.country, hours: d.value, tfr: tfrByIso.get(d.iso3),
+                     share: shareByIso.has(d.iso3) ? shareByIso.get(d.iso3) : null,
+                     gated: shareByIso.has(d.iso3) && shareByIso.get(d.iso3) < 10 }));
+      draw("chart-hours", chartHours(hourRows, plotWidth4()),
+        "Scatter plot of hours worked per worker against the total fertility rate for OECD countries in " + COMPARISON_YEAR + ", with a linear fit.");
+    } catch (err) {
+      showError("chart-hours", err);
     }
 
     try {
