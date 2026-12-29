@@ -58,5 +58,23 @@
     "rows": 76,
     "source": "Derived from four KOSIS tables; assumes entry at age 18",
     "collected_on": "2026-12-29"
+  },
+  "hours_worked": {
+    "file": "hours_worked.csv",
+    "rows": 2058,
+    "source": "OECD average annual hours actually worked per worker (open copy: datasets/hours-worked-by-country)",
+    "collected_on": "2026-12-29"
+  },
+  "crude_marriage_rate": {
+    "file": "crude_marriage_rate.csv",
+    "rows": 2527,
+    "source": "Our World in Data / OECD Family Database SF3.1 (marriages per 1,000 people)",
+    "collected_on": "2026-12-29"
+  },
+  "sido_boundaries": {
+    "file": "sido.geojson",
+    "rows": 17,
+    "source": "Statistics Korea (KOSTAT) 2018 provincial boundaries via southkorea/southkorea-maps, simplified",
+    "collected_on": "2026-12-29"
   }
 }
