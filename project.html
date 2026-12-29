@@ -7,20 +7,20 @@
   <style>
     :root { --ink: #1f2933; --muted: #5f6b76; --line: #d9dee3; --accent: #d1495b; }
     body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-           color: var(--ink); line-height: 1.55; margin: 0; }
+           color: var(--ink); line-height: 1.6; margin: 0; font-size: 18px; }
     main { max-width: 960px; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
     nav a { margin-right: 1rem; }
     h1 { font-size: 1.8rem; margin: 1rem 0 .25rem; }
-    h2 { font-size: 1.25rem; margin: 2.5rem 0 .5rem; border-bottom: 1px solid var(--line); padding-bottom: .25rem; }
+    h2 { font-size: 1.4rem; margin: 2.5rem 0 .5rem; border-bottom: 1px solid var(--line); padding-bottom: .25rem; }
     figure { margin: 1.5rem 0; }
-    figcaption { color: var(--muted); font-size: .85rem; margin-top: .4rem; }
+    figcaption { color: var(--muted); font-size: .95rem; margin-top: .5rem; line-height: 1.5; }
     .chart { width: 100%; overflow-x: auto; }
-    .chart-note { color: var(--muted); font-size: .85rem; }
-    .controls { display: flex; flex-wrap: wrap; gap: .5rem 2rem; margin: 0 0 .5rem; font-size: .95rem; }
+    .chart-note { color: var(--muted); font-size: .95rem; }
+    .controls { display: flex; flex-wrap: wrap; gap: .5rem 2rem; margin: 0 0 .5rem; font-size: 1.05rem; }
     .controls .vega-bind { display: flex; align-items: center; gap: .5rem; }
     .error { color: #8a1c2b; background: #fdecee; padding: .5rem .75rem; border-radius: 4px; }
     .placeholder { color: var(--muted); font-style: italic; }
-    table { border-collapse: collapse; font-size: .85rem; }
+    table { border-collapse: collapse; font-size: .95rem; }
     th, td { border-bottom: 1px solid var(--line); padding: .3rem .6rem; text-align: left; }
     a:focus-visible, input:focus-visible { outline: 3px solid #1b6ca8; outline-offset: 2px; }
   </style>
@@ -45,12 +45,17 @@
   <figure>
     <div id="chart2-controls" class="controls"></div>
     <div id="chart2" class="chart" role="img"></div>
-    <figcaption>Sources: World Bank, indicators SP.DYN.TFRT.IN and SL.TLF.CACT.FE.ZS (the second is an ILO modelled estimate). Dots are countries in the selected year (blue: OECD members, grey: other countries; red: the highlighted country). Dashed line: linear fit for all countries; solid line: OECD members; r is the correlation coefficient. The dotted red segment and the number next to the highlighted country show how far it lies below (\u2212) or above (+) the OECD line, in births per woman. The lower panel shows r for every year.</figcaption>
+    <figcaption id="chart2-caption">Sources: World Bank, indicators SP.DYN.TFRT.IN and SL.TLF.CACT.FE.ZS (the second is an ILO modelled estimate). Dots are countries in the selected year (blue: OECD members, grey: other countries; red: the highlighted country). Dashed line: linear fit for all countries; solid line: OECD members; r is the correlation coefficient. The dotted red segment and the number next to the highlighted country show how far it lies below (&minus;) or above (+) the OECD line, in births per woman.</figcaption>
   </figure>
 
   <figure>
     <div id="chart3" class="chart" role="img"></div>
     <figcaption id="chart3-caption">Sources: OECD Family Database (SF2.3, SF2.4) and Our World in Data (OECD marriage data).</figcaption>
+  </figure>
+
+  <figure>
+    <div id="chart4" class="chart" role="img"></div>
+    <figcaption id="chart4-caption">Sources: Statistics Korea (KOSIS), Economically Active Population Survey, youth supplement (May): four-year graduation period and time to first job, women aged 15&ndash;29; Vital Statistics: mean age at first marriage (wives) and mean age of mothers at the first birth. Entry to university is assumed at age 18. The third stage is what remains, not a measured value. Numbers above the bars: mean age at first birth.</figcaption>
   </figure>
 
   <h2>Data</h2>
@@ -77,15 +82,22 @@
   const DATA_DIR = "project/data/";          // CSV files created by collect_data.py / collect_oecd.py
   const COMPARISON_YEAR = 2019;              // year used for the cross-country marriage / birth chart
   const START_YEAR = 2019;                   // year the slider in chart 2 starts at
-  const Y_EXTENT = 44;                       // fixed width of every y axis (tick labels only), so all plots start at the same left edge
-  const Y_AXIS = { minExtent: Y_EXTENT, titleAngle: 0, titleAlign: "left", titleBaseline: "bottom", titleX: 0, titleY: -10 };
+  const Y_EXTENT = 54;                       // fixed width of every y axis (tick labels only), so all plots start at the same left edge
+  const Y_AXIS = { minExtent: Y_EXTENT, titleAngle: 0, titleAlign: "left", titleBaseline: "bottom", titleX: 0, titleY: -12 };
   const PAD_RIGHT = 5;                       // outer padding on the right (labels are counted by the layout itself)
-  const LABEL_ROOM = 110;                    // width kept free right of the plot for the direct labels
+  const LABEL_ROOM = 140;                    // width kept free right of the plot for the direct labels
   const COUNTRY_PICKER = true;               // chart 2: drop-down to highlight any country (false: always HIGHLIGHT)
+  const SHOW_CORR_PANEL = false;             // chart 2: lower panel with the correlation r of every year (false: one sentence in the caption)
   const COUNTRY_TRAIL = false;               // chart 2: also draw the highlighted country's path over the years
   const HIGHLIGHT = "KOR";                   // country highlighted in every chart
   const COLORS = { highlight: "#d1495b", grey: "#7a7a7a", marriage: "#2a9d8f", birth: "#264653", participation: "#1b6ca8" };
-  const EMBED_OPTS = { actions: false, renderer: "svg" };
+  // One place for every chart text size (axis numbers, axis titles, labels, legends, facet headers)
+  const EMBED_OPTS = { actions: false, renderer: "svg", config: {
+    axis: { labelFontSize: 13, titleFontSize: 14, titlePadding: 8, labelPadding: 4 },
+    legend: { labelFontSize: 13, titleFontSize: 14 },
+    header: { labelFontSize: 14, titleFontSize: 14 },
+    text: { fontSize: 13 }
+  } };
 
   // The 38 OECD member countries (ISO3 codes). Source: OECD "Members and partners"
   // (https://www.oecd.org/about/members-and-partners/), checked December 2026. Chart 1 compares
@@ -185,7 +197,7 @@
     ];
     if (cfg.bandLabels) {
       const bandLabel = (field, text) => ({ data: { values: band }, transform: [{ filter: "datum.year === " + firstYear }],
-        mark: { type: "text", align: "left", dx: 6, dy: -9, fontSize: 11, color: dark },
+        mark: { type: "text", align: "left", dx: 6, dy: -9, fontSize: 13, color: dark },
         encoding: { x, y: y(field), text: { value: text } } });
       layers.push(bandLabel("p90", "10th to 90th percentile of OECD countries"),
                   bandLabel("median", "Median of OECD countries"));
@@ -217,7 +229,7 @@
   // of a dual-axis chart, which can exaggerate the link between two series.
   function chartVsOecd(fertOecd, lfpOecd, width, xDomain) {
     return {
-      $schema: SCHEMA, spacing: 34, padding: { left: 5, top: 24, bottom: 5, right: PAD_RIGHT },
+      $schema: SCHEMA, spacing: 44, padding: { left: 5, top: 32, bottom: 5, right: PAD_RIGHT },
       vconcat: [
         comparisonPanel(lfpOecd, { title: "Female participation (%)", tipTitle: "Female participation (%)",
           scale: { domain: [30, 85] }, fmt: ".1f", showXAxis: false, bandLabels: true, lowerLines: false,
@@ -323,7 +335,7 @@
                   point: { filled: true, size: 20, color: COLORS.highlight } },
           encoding: { x, y, order: { field: "year", type: "quantitative" } } },
         { transform: [{ filter: picked + " && (datum.year % 10 === 0 || datum.year === " + maxYear + ")" }],
-          mark: { type: "text", dy: -10, fontSize: 11, color: COLORS.highlight },
+          mark: { type: "text", dy: -10, fontSize: 13, color: COLORS.highlight },
           encoding: { x, y, text: { field: "year", type: "quantitative", format: "d" } } });
     }
     scatterLayers.push(
@@ -351,7 +363,7 @@
                     scale: { domain: xDomain } };
     const endLabel = (group, dy) => ({
       transform: [{ filter: "datum.year === " + maxYear + " && datum.group === '" + group + "'" }],
-      mark: { type: "text", align: "left", dx: 8, dy: dy, fontSize: 11, fontWeight: "bold" },
+      mark: { type: "text", align: "left", dx: 8, dy: dy, fontSize: 13, fontWeight: "bold" },
       encoding: { x: xYear, y: yR, color: groupColor, text: { field: "group", type: "nominal" } }
     });
     const corr = {
@@ -381,11 +393,11 @@
 
     return {
       $schema: SCHEMA,
-      padding: { left: 5, top: 24, bottom: 5, right: PAD_RIGHT },
+      padding: { left: 5, top: 32, bottom: 5, right: PAD_RIGHT },
       config: { axis: { gridColor: "#e6e6e6" } },
       params: params,
       spacing: 40,
-      vconcat: [scatter, corr]
+      vconcat: SHOW_CORR_PANEL ? [scatter, corr] : [scatter]
     };
   }
 
@@ -396,9 +408,8 @@
   function buildDumbbell(marriage, firstBirth, nonmarital) {
     const pick = arr => new Map(arr.filter(d => d.year === COMPARISON_YEAR).map(d => [d.iso3, d]));
     const mar = pick(marriage), fb = pick(firstBirth), nm = pick(nonmarital);
-    const group = s => (s < 10 ? "Under 10%"
-                      : s < 40 ? "10% to 40%"
-                      : "Over 40%");
+    // 10% is a natural break in the 2019 data: Korea, Japan, Turkey and Israel are at 7.6% or below, the next country is above 12%
+    const group = s => (s < 10 ? "Under 10%" : "10% or more");
     const rows = [];
     for (const [iso3, b] of fb) {
       if (!mar.has(iso3) || !nm.has(iso3)) continue;
@@ -414,7 +425,7 @@
                    sort: { field: "marriage", op: "min", order: "ascending" },
                    axis: { labelFontWeight: { condition: { test: "datum.label === 'Korea'", value: "bold" }, value: "normal" } } };
     const xEnc = { type: "quantitative", scale: { zero: false },
-                   axis: { title: "Mean age of women (years), " + COMPARISON_YEAR } };
+                   axis: { title: "Mean age at first marriage and at first birth (years), " + COMPARISON_YEAR } };
     const legendLabel = { field: "type", type: "nominal", title: null,
                           scale: { domain: ["First marriage", "First birth"],
                                    range: [COLORS.marriage, COLORS.birth] },
@@ -423,10 +434,10 @@
       $schema: SCHEMA,
       data: { values: rows },
       facet: { row: { field: "group", type: "ordinal", title: "Births outside marriage",
-                      sort: ["Under 10%", "10% to 40%", "Over 40%"],
-                      header: { labelAngle: 0, labelAlign: "left", labelFontWeight: "bold", labelPadding: 6 } } },
+                      sort: ["Under 10%", "10% or more"],
+                      header: { labelAngle: 0, labelAlign: "left", labelFontWeight: "bold", labelPadding: 8 } } },
       spec: {
-        width: 560, height: { step: 17 },
+        width: 520, height: { step: 21 },
         layer: [
           { mark: { type: "rule" },
             encoding: {
@@ -451,6 +462,44 @@
         ]
       },
       resolve: { scale: { y: "independent" } }
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // Chart 4: the years between age 18 and the first birth of a Korean woman, in four stages.
+  //          Rows: year, stage, order, years, y0, y1, age_birth (built by build_korea_segments.py).
+  // ---------------------------------------------------------------------------
+  function chart4(rows, width) {
+    const stages = ["Study", "Job search", "First job to first marriage", "First marriage to first birth"];
+    const colors = ["#264653", "#2a9d8f", "#f4a261", "#d1495b"];
+    const years = rows.map(d => d.year);
+    const firstYear = Math.min(...years), lastYear = Math.max(...years);
+    const x = { field: "year", type: "ordinal", title: "Year", axis: { labelAngle: 0, labelOverlap: true, grid: false } };
+    const yEnc = f => ({ field: f, type: "quantitative", title: "Years since age 18", scale: { domain: [0, 18] }, axis: Y_AXIS });
+    const tip = [
+      { field: "year", title: "Year", format: "d" },
+      { field: "stage", title: "Stage" },
+      { field: "years", title: "Length (years)", format: ".1f" },
+      { field: "age_birth", title: "Mean age at first birth", format: ".1f" } ];
+    return {
+      $schema: SCHEMA, width: width, height: 380,
+      padding: { left: 5, top: 32, bottom: 5, right: PAD_RIGHT },
+      data: { values: rows },
+      layer: [
+        { mark: { type: "bar", stroke: "white", strokeWidth: 0.5 },
+          encoding: { x, y: yEnc("y0"), y2: { field: "y1" },
+            color: { field: "stage", type: "nominal", title: null,
+                     scale: { domain: stages, range: colors }, legend: { orient: "bottom", columns: 2, symbolType: "square", labelLimit: 360, columnPadding: 24, rowPadding: 6 } },
+            order: { field: "order", type: "quantitative" }, tooltip: tip } },
+        { transform: [{ filter: "datum.order === 4 && (datum.year === " + firstYear + " || datum.year === " + lastYear + ")" }],
+          mark: { type: "text", dy: -8, fontWeight: "bold" },
+          encoding: { x, y: yEnc("y1"), text: { field: "age_birth", type: "quantitative", format: ".1f" } } },
+        { transform: [{ filter: "datum.order === 3 && (datum.year === " + firstYear + " || datum.year === " + lastYear + ")" },
+                      { calculate: "(datum.y0 + datum.y1) / 2", as: "mid" }],
+          mark: { type: "text", fontWeight: "bold", color: "#222" },
+          encoding: { x, y: { field: "mid", type: "quantitative", scale: { domain: [0, 18] } },
+                      text: { field: "years", type: "quantitative", format: ".1f" } } }
+      ]
     };
   }
 
@@ -482,6 +531,10 @@
   // ---------------------------------------------------------------------------
   // Main
   // ---------------------------------------------------------------------------
+  function plotWidth4() {
+    return Math.max(320, document.getElementById("chart4").clientWidth - Y_EXTENT - 20);
+  }
+
   async function main() {
     showMeta();
     try {
@@ -514,13 +567,30 @@
       const startYear = years.includes(START_YEAR) ? START_YEAR : years[years.length - 1];
       const countries = [...new Set(panel.map(d => d.country))].sort((p, q) => p.localeCompare(q));
       const startCountry = panel.find(d => d.iso3 === HIGHLIGHT).country;
+      const corrRows = correlationByYear(panel, years);
+      const range = group => { const r = corrRows.filter(d => d.group === group).map(d => d.r); return [Math.min(...r), Math.max(...r)]; };
+      const sgn = v => (v < 0 ? "\u2212" : "+") + Math.abs(v).toFixed(2);
+      const [a0, a1] = range("All countries"), [o0, o1] = range("OECD members");
+      document.getElementById("chart2-caption").textContent += SHOW_CORR_PANEL
+        ? " The lower panel shows r for every year."
+        : " Across " + years[0] + "\u2013" + years[years.length - 1] + " the correlation r ranges from " + sgn(a0) + " to " + sgn(a1) +
+          " for all countries and from " + sgn(o0) + " to " + sgn(o1) + " for OECD members.";
       draw("chart2", chart2(panel, years, startYear, countries, startCountry, plotWidth, xDomain),
-        "Scatter plot of female labour-force participation against the total fertility rate for the selected year, with linear fits, " +
-        "and a line chart of the correlation coefficient for every year.")
+        "Scatter plot of female labour-force participation against the total fertility rate for the selected year, with linear fits" +
+        (SHOW_CORR_PANEL ? ", and a line chart of the correlation coefficient for every year." : "."))
         .then(result => { if (result) result.view.signal("Year", startYear).run(); });   // set the slider explicitly
     } catch (err) {
       showError("chart1", err);
       showError("chart2", err);
+    }
+
+    try {
+      const segments = await loadCsv("korea_segments.csv");
+      draw("chart4", chart4(segments, plotWidth4()),
+        "Stacked bar chart of the years from age 18 to the first birth of a Korean woman, by year, in four stages: study, job search, " +
+        "first job to first marriage (the remainder) and first marriage to first birth.");
+    } catch (err) {
+      showError("chart4", err);
     }
 
     try {
