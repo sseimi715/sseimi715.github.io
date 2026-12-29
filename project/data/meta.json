@@ -76,5 +76,11 @@
     "rows": 17,
     "source": "Statistics Korea (KOSTAT) 2018 provincial boundaries via southkorea/southkorea-maps, simplified",
     "collected_on": "2026-12-29"
+  },
+  "hours_worked_pwt": {
+    "file": "hours_worked_pwt.csv",
+    "rows": 5063,
+    "source": "Our World in Data / Penn World Table: average annual hours worked per worker (1870-2023)",
+    "collected_on": "2026-12-29"
   }
 }
