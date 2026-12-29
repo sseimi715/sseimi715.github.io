@@ -232,12 +232,17 @@
   // Two stacked panels with a shared year axis: female participation (top) and fertility (bottom),
   // each showing the highlighted country against the OECD members. Stacked panels are used instead
   // of a dual-axis chart, which can exaggerate the link between two series.
+  function hoursDomain(rows, xDomain) {
+    const v = rows.filter(d => d.year >= xDomain[0] && d.year <= xDomain[1]).map(d => d.value);
+    return [Math.floor((Math.min(...v) - 50) / 100) * 100, Math.ceil((Math.max(...v) + 50) / 100) * 100];
+  }
+
   function chartVsOecd(fertOecd, lfpOecd, hoursOecd, width, xDomain) {
     const panels = [];
     const first = !hoursOecd;       // the band labels go on the top panel, whichever panel that is
     if (hoursOecd) {
       panels.push(comparisonPanel(hoursOecd, { title: "Hours worked per worker (hours per year)", tipTitle: "Hours per year",
-        scale: { domain: [1200, 2400] }, fmt: ",.0f", showXAxis: false, bandLabels: true, lowerLines: false,
+        scale: { domain: hoursDomain(hoursOecd, xDomain) }, fmt: ",.0f", showXAxis: false, bandLabels: true, lowerLines: false,
         width: width, height: 170, xDomain: xDomain }));
     }
     panels.push(comparisonPanel(lfpOecd, { title: "Female participation (%)", tipTitle: "Female participation (%)",
@@ -599,6 +604,18 @@
     return Math.max(320, document.getElementById("chart4").clientWidth - Y_EXTENT - 20);
   }
 
+  // Working hours: the Penn World Table series (via Our World in Data) goes back to 1950 for Korea; the OECD series starts in 2008 for Korea.
+  // The page uses the long series when its file exists and the OECD file otherwise.
+  const HOURS_SOURCES = [
+    { file: "hours_worked_pwt.csv", label: "Penn World Table via Our World in Data, average annual hours worked per worker" },
+    { file: "hours_worked.csv", label: "OECD, average annual hours actually worked per worker (Korea\u2019s series starts in 2008)" } ];
+  async function loadHours() {
+    for (const src of HOURS_SOURCES) {
+      try { return { rows: await loadCsv(src.file), label: src.label }; } catch (e) { /* try the next file */ }
+    }
+    return null;
+  }
+
   async function main() {
     showMeta();
     try {
@@ -624,8 +641,12 @@
         document.getElementById("chart1-caption").textContent +=
           " Below Korea in " + low.lastYear + ": " + low.rows.map(d => d.country).join("; ") + ".";
       }
-      let hoursOecd = null;
-      try { hoursOecd = (await loadCsv("hours_worked.csv")).filter(d => OECD_MEMBERS.has(d.iso3)); } catch (e) { hoursOecd = null; }
+      const hoursData = await loadHours();
+      const hoursOecd = hoursData ? hoursData.rows.filter(d => OECD_MEMBERS.has(d.iso3)) : null;
+      if (hoursData) {
+        const cap = document.getElementById("chart1-caption");
+        cap.innerHTML = cap.innerHTML.replace(/Sources: OECD, hours actually worked per worker \(Korea&rsquo;s series starts in 2008\);/, "Sources: " + hoursData.label + ";");
+      }
       draw("chart1", chartVsOecd(fertOecd, lfpOecd, hoursOecd, plotWidth, xDomain),
         "Stacked line charts by year, each comparing " + HIGHLIGHT + " with the 10th to 90th percentile and the median of the 38 OECD countries: " +
         "hours worked per worker, female labour-force participation and the total fertility rate.");
@@ -660,7 +681,11 @@
     }
 
     try {
-      const [fert2, hours2, nonmarital2] = await Promise.all([loadCsv("fertility_rate.csv"), loadCsv("hours_worked.csv"), loadCsv("share_births_outside_marriage.csv")]);
+      const [fert2, hoursData2, nonmarital2] = await Promise.all([loadCsv("fertility_rate.csv"), loadHours(), loadCsv("share_births_outside_marriage.csv")]);
+      if (!hoursData2) throw new Error("no hours file found");
+      const hours2 = hoursData2.rows;
+      const capH = document.getElementById("chart-hours-caption");
+      capH.innerHTML = capH.innerHTML.replace("Sources: OECD, average annual hours actually worked per worker;", "Sources: " + hoursData2.label + ";");
       const tfrByIso = new Map(fert2.filter(d => d.year === COMPARISON_YEAR).map(d => [d.iso3, d.value]));
       const shareByIso = new Map(nonmarital2.filter(d => d.year === COMPARISON_YEAR).map(d => [d.iso3, d.value]));
       const hourRows = hours2.filter(d => d.year === COMPARISON_YEAR && OECD_MEMBERS.has(d.iso3) && tfrByIso.has(d.iso3))
