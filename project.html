@@ -63,6 +63,11 @@
     <figcaption id="chart4-caption">Sources: Statistics Korea (KOSIS), Economically Active Population Survey, youth supplement (May): four-year graduation period and time to first job, women aged 15&ndash;29; Vital Statistics: mean age at first marriage (wives) and mean age of mothers at the first birth. Entry to university is assumed at age 18. The third stage is what remains, not a measured value. Numbers above the bars: mean age at first birth.</figcaption>
   </figure>
 
+  <figure>
+    <div id="chart-map" class="chart" role="img"></div>
+    <figcaption id="chart-map-caption">Sources: Statistics Korea (KOSIS), Vital Statistics: total fertility rate and fertility rates by age of the mother, by region (the 17 first-level regions); boundaries: Statistics Korea 2018 via southkorea/southkorea-maps, simplified. Choose an indicator and a year; colours are scaled to the indicator and year shown. The dashed line in the right panel is the value for the whole country.</figcaption>
+  </figure>
+
   <h2>Data</h2>
   <!-- Write this section yourself: sources, how the data was accessed, automation notes. -->
   <p class="placeholder">[Data: to be written]</p>
@@ -575,6 +580,90 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Map: fertility by region (17 first-level regions) with a ranked dot plot beside it.
+  //   Reads the raw KOSIS table (region and item names are in Korean in that file) and the simplified boundary file.
+  // ---------------------------------------------------------------------------
+  const MAP_ITEMS = {                       // KOSIS item name -> field used here
+    "합계출산율": "tfr", "모의 연령별출산율:15-19세": "a15", "20-24세": "a20", "25-29세": "a25",
+    "30-34세": "a30", "35-39세": "a35", "40-44세": "a40", "45-49세": "a45" };
+  const MAP_VARIABLES = [
+    ["tfr", "Total fertility rate (births per woman)"],
+    ["a25", "Births per 1,000 women aged 25\u201329"],
+    ["a30", "Births per 1,000 women aged 30\u201334"],
+    ["a35", "Births per 1,000 women aged 35\u201339"] ];
+
+  async function loadMapData() {
+    const geoRes = await fetch(DATA_DIR + "sido.geojson");
+    if (!geoRes.ok) throw new Error("sido.geojson could not be loaded (HTTP " + geoRes.status + ")");
+    const geo = await geoRes.json();
+    const english = new Map(geo.features.map(f => [f.properties.name_kor, f.properties.region]));
+    english.set("전국", "Whole country");
+    const table = await loadCsv("kosis_tfr_asfr_sido.csv");
+    const byKey = new Map();
+    for (const d of table) {
+      const field = MAP_ITEMS[d.ITM_NM];
+      const year = Number(String(d.PRD_DE).slice(0, 4));
+      if (!field || !english.has(d.C1_NM) || !Number.isFinite(year)) continue;
+      const key = d.C1_NM + "|" + year;
+      if (!byKey.has(key)) byKey.set(key, { key: key, name_kor: d.C1_NM, region: english.get(d.C1_NM), year: year });
+      const v = Number(d.DT);
+      byKey.get(key)[field] = Number.isFinite(v) ? v : null;      // "-" means no data
+    }
+    const rows = [...byKey.values()];
+    if (rows.length < 50) throw new Error("not enough rows found in the KOSIS file");
+    return { geo, rows };
+  }
+
+  function chartMap(geo, rows) {
+    const years = rows.map(d => d.year);
+    const minYear = Math.min(...years), maxYear = Math.max(...years);
+    const tip = [{ field: "region", title: "Region" }, { field: "value", title: "Value", format: ".2f" }];
+    const mapView = {
+      width: 330, height: 420,
+      data: { values: geo, format: { type: "json", property: "features" } },
+      transform: [
+        { calculate: "datum.properties.name_kor + '|' + Year", as: "key" },
+        { lookup: "key", from: { data: { values: rows }, key: "key", fields: ["region", "tfr", "a15", "a20", "a25", "a30", "a35", "a40", "a45"] } },
+        { calculate: "datum[Variable]", as: "value" } ],
+      projection: { type: "mercator" },
+      mark: { type: "geoshape", stroke: "white", strokeWidth: 0.8 },
+      encoding: {
+        color: { field: "value", type: "quantitative", scale: { scheme: "blues" },
+                 legend: { title: null, orient: "bottom", gradientLength: 220, format: ".2~f" } },
+        tooltip: tip }
+    };
+    const dotView = {
+      width: 250, height: 420,
+      data: { values: rows },
+      transform: [
+        { filter: "datum.year === Year" },
+        { calculate: "datum[Variable]", as: "value" },
+        { filter: "isValid(datum.value)" } ],
+      layer: [
+        { transform: [{ filter: "datum.name_kor === '\uc804\uad6d'" }],
+          mark: { type: "rule", color: "#333", strokeDash: [5, 4], strokeWidth: 2 },
+          encoding: { x: { field: "value", type: "quantitative" } } },
+        { transform: [{ filter: "datum.name_kor === '\uc804\uad6d'" }],
+          mark: { type: "text", align: "left", baseline: "bottom", dx: 6, fontWeight: "bold", color: "#333" },
+          encoding: { x: { field: "value", type: "quantitative" }, y: { value: 412 }, text: { value: "Whole country" } } },
+        { transform: [{ filter: "datum.name_kor !== '\uc804\uad6d'" }],
+          mark: { type: "circle", size: 110, color: COLORS.participation, opacity: 0.9 },
+          encoding: { x: { field: "value", type: "quantitative", scale: { zero: false }, title: null, axis: { grid: true } },
+                      y: { field: "region", type: "nominal", sort: "-x", title: null, axis: { labelLimit: 220 } },
+                      tooltip: tip } }
+      ]
+    };
+    return {
+      $schema: SCHEMA,
+      params: [
+        { name: "Variable", value: "tfr", bind: { input: "select", options: MAP_VARIABLES.map(v => v[0]), labels: MAP_VARIABLES.map(v => v[1]), name: "Indicator " } },
+        { name: "Year", value: maxYear, bind: { input: "range", min: minYear, max: maxYear, step: 1, name: "Year " } } ],
+      padding: { left: 5, top: 10, bottom: 5, right: 5 },
+      hconcat: [mapView, dotView], spacing: 20, resolve: { scale: { color: "independent" } }
+    };
+  }
+
+  // ---------------------------------------------------------------------------
   // Data collection dates (read from _meta.json written by the collection scripts)
   // ---------------------------------------------------------------------------
   async function showMeta() {
@@ -677,6 +766,14 @@
         "first job to first marriage (the remainder) and first marriage to first birth.");
     } catch (err) {
       showError("chart4", err);
+    }
+
+    try {
+      const mapData = await loadMapData();
+      draw("chart-map", chartMap(mapData.geo, mapData.rows),
+        "Map of the 17 first-level regions of Korea coloured by the selected fertility indicator and year, beside a ranked dot plot of the same values.");
+    } catch (err) {
+      showError("chart-map", err);
     }
 
     try {
