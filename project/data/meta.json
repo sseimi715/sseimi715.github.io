@@ -88,5 +88,29 @@
     "rows": 4752,
     "source": "KOSIS Open API (시도/합계출산율 모의 연령별 출산율)",
     "collected_on": "2026-12-29"
+  },
+  "married_share_national": {
+    "file": "married_share_national.csv",
+    "rows": 240,
+    "source": "Statistics Korea, Low Fertility Statistical Indicators: married share by age (2015-2025)",
+    "collected_on": "2027-01-02"
+  },
+  "married_share_sido": {
+    "file": "married_share_sido.csv",
+    "rows": 1436,
+    "source": "Statistics Korea, Low Fertility Statistical Indicators: married share by age and region (both sexes)",
+    "collected_on": "2027-01-02"
+  },
+  "marital_fertility": {
+    "file": "marital_fertility.csv",
+    "rows": 32,
+    "source": "Statistics Korea, Low Fertility Statistical Indicators: births per 1,000 married women by age",
+    "collected_on": "2027-01-02"
+  },
+  "marriage_decomposition": {
+    "file": "marriage_decomposition.csv",
+    "rows": 8,
+    "source": "Derived: change in the fertility rate split into marriage share and births per married woman",
+    "collected_on": "2027-01-02"
   }
 }
