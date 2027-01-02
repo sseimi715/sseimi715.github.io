@@ -65,7 +65,7 @@
 
   <figure>
     <div id="chart-map" class="chart" role="img"></div>
-    <figcaption id="chart-map-caption">Sources: Statistics Korea (KOSIS), Vital Statistics: total fertility rate and fertility rates by age of the mother, by region (the 17 first-level regions); boundaries: Statistics Korea 2018 via southkorea/southkorea-maps, simplified. Choose an indicator and a year; colours are scaled to the indicator and year shown. The dashed line in the right panel is the value for the whole country.</figcaption>
+    <figcaption id="chart-map-caption">Sources: Statistics Korea (KOSIS), Vital Statistics: total fertility rate and fertility rates by age of the mother, by region (the 17 first-level regions); boundaries: Statistics Korea 2018 via southkorea/southkorea-maps, simplified. Choose an indicator and a year. Each region is shown relative to the whole country in the same year (= 100), on a fixed scale from 50 to 150, so that years and indicators can be compared; hover for the actual value. Grey: no data.</figcaption>
   </figure>
 
   <h2>Data</h2>
@@ -96,6 +96,7 @@
   const Y_AXIS = { minExtent: Y_EXTENT, titleAngle: 0, titleAlign: "left", titleBaseline: "bottom", titleX: 0, titleY: -12 };
   const PAD_RIGHT = 5;                       // outer padding on the right (labels are counted by the layout itself)
   const LABEL_ROOM = 140;                    // width kept free right of the plot for the direct labels
+  const MAP_START_YEAR = null;               // map: year shown first (null = the latest year in the data)
   const COUNTRY_PICKER = true;               // chart 2: drop-down to highlight any country (false: always HIGHLIGHT)
   const SHOW_CORR_PANEL = false;             // chart 2: lower panel with the correlation r of every year (false: one sentence in the caption)
   const COUNTRY_TRAIL = false;               // chart 2: also draw the highlighted country's path over the years
@@ -611,53 +612,74 @@
     }
     const rows = [...byKey.values()];
     if (rows.length < 50) throw new Error("not enough rows found in the KOSIS file");
+    // for every indicator: value of the region relative to the whole country in the same year (= 100), and the national value
+    const national = new Map(rows.filter(r => r.name_kor === "\uc804\uad6d").map(r => [r.year, r]));
+    for (const r of rows) {
+      const n = national.get(r.year);
+      for (const [f] of MAP_VARIABLES) {
+        const v = r[f], nv = n ? n[f] : null;
+        r["n_" + f] = nv === undefined ? null : nv;
+        r["r_" + f] = (v !== null && v !== undefined && nv > 0) ? 100 * v / nv : null;
+      }
+    }
     return { geo, rows };
   }
 
   function chartMap(geo, rows) {
     const years = rows.map(d => d.year);
     const minYear = Math.min(...years), maxYear = Math.max(...years);
-    const tip = [{ field: "region", title: "Region" }, { field: "value", title: "Value", format: ".2f" }];
+    const vars = MAP_VARIABLES.map(v => v[0]);
+    const fields = ["region"].concat(vars, vars.map(f => "r_" + f), vars.map(f => "n_" + f));
+    const SCALE = { domain: [50, 100, 150], range: ["#e08a1e", "#f2f2f2", "#1b6ca8"], clamp: true };   // fixed in every year and indicator
+    const tip = [
+      { field: "region", title: "Region" },
+      { field: "rel", title: "Relative to whole country (= 100)", format: ".0f" },
+      { field: "value", title: "Value", format: ".2f" },
+      { field: "nat", title: "Whole country", format: ".2f" } ];
+    const pick = [
+      { calculate: "datum['r_' + Variable]", as: "rel" },
+      { calculate: "datum[Variable]", as: "value" },
+      { calculate: "datum['n_' + Variable]", as: "nat" } ];
     const mapView = {
       width: 330, height: 420,
       data: { values: geo, format: { type: "json", property: "features" } },
       transform: [
         { calculate: "datum.properties.name_kor + '|' + Year", as: "key" },
-        { lookup: "key", from: { data: { values: rows }, key: "key", fields: ["region", "tfr", "a15", "a20", "a25", "a30", "a35", "a40", "a45"] } },
-        { calculate: "datum[Variable]", as: "value" } ],
+        { lookup: "key", from: { data: { values: rows }, key: "key", fields: fields } } ].concat(pick),
       projection: { type: "mercator" },
-      mark: { type: "geoshape", stroke: "white", strokeWidth: 0.8 },
-      encoding: {
-        color: { field: "value", type: "quantitative", scale: { scheme: "blues" },
-                 legend: { title: null, orient: "bottom", gradientLength: 220, format: ".2~f" } },
-        tooltip: tip }
+      layer: [
+        { mark: { type: "geoshape", fill: "#d9d9d9", stroke: "white", strokeWidth: 0.8 } },          // grey underneath: regions without a value stay visible
+        { mark: { type: "geoshape", stroke: "white", strokeWidth: 0.8 },
+          encoding: {
+            color: { field: "rel", type: "quantitative", scale: SCALE,
+                     legend: { title: "Whole country = 100", orient: "bottom", gradientLength: 230, values: [50, 75, 100, 125, 150], format: "d" } },
+            tooltip: tip } } ]
     };
+    const common = [{ filter: "datum.year === Year" }].concat(pick);
     const dotView = {
       width: 250, height: 420,
       data: { values: rows },
-      transform: [
-        { filter: "datum.year === Year" },
-        { calculate: "datum[Variable]", as: "value" },
-        { filter: "isValid(datum.value)" } ],
       layer: [
-        { transform: [{ filter: "datum.name_kor === '\uc804\uad6d'" }],
-          mark: { type: "rule", color: "#333", strokeDash: [5, 4], strokeWidth: 2 },
-          encoding: { x: { field: "value", type: "quantitative" } } },
-        { transform: [{ filter: "datum.name_kor === '\uc804\uad6d'" }],
-          mark: { type: "text", align: "left", baseline: "bottom", dx: 6, fontWeight: "bold", color: "#333" },
-          encoding: { x: { field: "value", type: "quantitative" }, y: { value: 412 }, text: { value: "Whole country" } } },
-        { transform: [{ filter: "datum.name_kor !== '\uc804\uad6d'" }],
+        { data: { values: [{ x: 100 }] }, mark: { type: "rule", color: "#333", strokeDash: [5, 4], strokeWidth: 2 },
+          encoding: { x: { field: "x", type: "quantitative", scale: { domain: [40, 160] } } } },
+        { data: { values: [{ x: 100 }] }, mark: { type: "text", align: "left", baseline: "bottom", dx: 6, fontWeight: "bold", color: "#333" },
+          encoding: { x: { field: "x", type: "quantitative", scale: { domain: [40, 160] } }, y: { value: 412 }, text: { value: "Whole country" } } },
+        { transform: common.concat([{ filter: "datum.name_kor !== '\\uc804\\uad6d'" }, { filter: "isValid(datum.rel)" }]),
           mark: { type: "circle", size: 110, color: COLORS.participation, opacity: 0.9 },
-          encoding: { x: { field: "value", type: "quantitative", scale: { zero: false }, title: null, axis: { grid: true } },
+          encoding: { x: { field: "rel", type: "quantitative", scale: { domain: [40, 160], clamp: true }, title: "Percent of the whole-country value", axis: { grid: true, values: [50, 75, 100, 125, 150] } },
                       y: { field: "region", type: "nominal", sort: "-x", title: null, axis: { labelLimit: 220 } },
-                      tooltip: tip } }
+                      tooltip: tip } },
+        { transform: common.concat([{ filter: "datum.name_kor !== '\\uc804\\uad6d'" },
+                                    { aggregate: [{ op: "valid", field: "rel", as: "n" }] }, { filter: "datum.n === 0" }]),
+          mark: { type: "text", align: "center", fontWeight: "bold", color: COLORS.grey },
+          encoding: { x: { value: 125 }, y: { value: 200 }, text: { value: "No data for this year" } } }
       ]
     };
     return {
       $schema: SCHEMA,
       params: [
         { name: "Variable", value: "tfr", bind: { input: "select", options: MAP_VARIABLES.map(v => v[0]), labels: MAP_VARIABLES.map(v => v[1]), name: "Indicator " } },
-        { name: "Year", value: maxYear, bind: { input: "range", min: minYear, max: maxYear, step: 1, name: "Year " } } ],
+        { name: "Year", value: MAP_START_YEAR || maxYear, bind: { input: "range", min: minYear, max: maxYear, step: 1, name: "Year " } } ],
       padding: { left: 5, top: 10, bottom: 5, right: 5 },
       hconcat: [mapView, dotView], spacing: 20, resolve: { scale: { color: "independent" } }
     };
