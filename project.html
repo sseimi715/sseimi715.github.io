@@ -64,8 +64,13 @@
   </figure>
 
   <figure>
+    <div id="chart-decomp" class="chart" role="img"></div>
+    <figcaption id="chart-decomp-caption">Sources: Statistics Korea, Low Fertility Statistical Indicators (share of women who are married by age; births per 1,000 married women by age) and KOSIS (fertility rate). The change in the fertility rate is split exactly, for women aged 25&ndash;44, into a change in the share of women who are married and a change in births per married woman; &ldquo;Other&rdquo; is the rest (other ages, births outside marriage, definitions). The diamond (beside each bar) is the published change in the fertility rate. The census definition of &ldquo;married&rdquo; changes between 2020 and 2023, so each period stays inside one definition.</figcaption>
+  </figure>
+
+  <figure>
     <div id="chart-map" class="chart" role="img"></div>
-    <figcaption id="chart-map-caption">Sources: Statistics Korea (KOSIS), Vital Statistics: total fertility rate and fertility rates by age of the mother, by region (the 17 first-level regions); boundaries: Statistics Korea 2018 via southkorea/southkorea-maps, simplified. Choose an indicator and a year. Each region is shown relative to the whole country in the same year (= 100), on a fixed scale from 50 to 150, so that years and indicators can be compared; hover for the actual value. Grey: no data.</figcaption>
+    <figcaption id="chart-map-caption">Sources: Statistics Korea (KOSIS), Vital Statistics: total fertility rate and fertility rates by age of the mother, by region (the 17 first-level regions); boundaries: Statistics Korea 2018 via southkorea/southkorea-maps, simplified. Choose an indicator and a year. Each region is shown relative to the whole country in the same year (= 100), on a fixed scale from 50 to 150, so that years and indicators can be compared; hover for the actual value. Grey: no data (the share married exists for 2015, 2020 and 2023&ndash;2025 only; it counts both sexes, and its definition changes between 2020 and 2023).</figcaption>
   </figure>
 
   <h2>Data</h2>
@@ -581,6 +586,60 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Decomposition: what moved the national fertility rate, fewer married women or fewer births per married woman.
+  //   Rows: period, component, value (built by build_index_tables.py).
+  // ---------------------------------------------------------------------------
+  function chartDecomp(rows, width) {
+    const comps = ["Share of women who are married", "Births per married woman", "Other"];
+    const colors = ["#2a9d8f", "#264653", "#bdbdbd"];
+    const label = p => p.replace("-", " to ");
+    const periods = [...new Set(rows.map(d => d.period))];
+    const segs = [];
+    let lo = 0, hi = 0;
+    for (const p of periods) {
+      let up = 0, down = 0;
+      for (const c of comps) {
+        const row = rows.find(d => d.period === p && d.component === c);
+        if (!row) continue;
+        const v = row.value;
+        if (v >= 0) { segs.push({ period: label(p), component: c, value: v, y0: up, y1: up + v, mid: up + v / 2 }); up += v; }
+        else { segs.push({ period: label(p), component: c, value: v, y0: down, y1: down + v, mid: down + v / 2 }); down += v; }
+      }
+      lo = Math.min(lo, down); hi = Math.max(hi, up);
+    }
+    const totals = rows.filter(d => d.component === "Total change").map(d => ({ period: label(d.period), value: d.value }));
+    totals.forEach(t => { lo = Math.min(lo, t.value); hi = Math.max(hi, t.value); });
+    const scale = { domain: [Math.floor((lo - 0.04) * 10) / 10, Math.ceil((hi + 0.04) * 10) / 10] };
+    const x = { field: "period", type: "ordinal", title: null, sort: periods.map(label), axis: { labelAngle: 0, labelFontSize: 14, labelPadding: 8 } };
+    const y = { field: "y0", type: "quantitative", scale: scale, title: "Change in the fertility rate (births per woman)", axis: Y_AXIS };
+    const tip = [
+      { field: "period", title: "Period" }, { field: "component", title: "Component" },
+      { field: "value", title: "Change (births per woman)", format: "+.3f" } ];
+    return {
+      $schema: SCHEMA, width: width, height: 360,
+      padding: { left: 5, top: 32, bottom: 5, right: PAD_RIGHT },
+      layer: [
+        { data: { values: [{ z: 0 }] }, mark: { type: "rule", color: "#444", strokeWidth: 1.5 }, encoding: { y: { field: "z", type: "quantitative", scale: scale } } },
+        { data: { values: segs },
+          mark: { type: "bar", size: 90, stroke: "white", strokeWidth: 0.6 },
+          encoding: { x, y, y2: { field: "y1" },
+            color: { field: "component", type: "nominal", title: null, scale: { domain: comps, range: colors },
+                     legend: { orient: "bottom", columns: 1, symbolType: "square", labelLimit: 330, rowPadding: 6 } },
+            tooltip: tip } },
+        { data: { values: segs.filter(d => Math.abs(d.value) >= 0.03) },
+          mark: { type: "text", fontWeight: "bold", fontSize: 13, color: "white" },
+          encoding: { x, y: { field: "mid", type: "quantitative", scale: scale }, text: { field: "value", type: "quantitative", format: "+.2f" } } },
+        { data: { values: totals },
+          mark: { type: "point", shape: "diamond", size: 220, filled: true, color: "#111", opacity: 1, xOffset: 78 },
+          encoding: { x, y: { field: "value", type: "quantitative", scale: scale }, tooltip: [{ field: "period", title: "Period" }, { field: "value", title: "Published change in the fertility rate", format: "+.3f" }] } },
+        { data: { values: totals },
+          mark: { type: "text", align: "left", xOffset: 78, dx: 14, fontWeight: "bold", fontSize: 13, color: "#111" },
+          encoding: { x, y: { field: "value", type: "quantitative", scale: scale }, text: { field: "value", type: "quantitative", format: "+.2f" } } }
+      ]
+    };
+  }
+
+  // ---------------------------------------------------------------------------
   // Map: fertility by region (17 first-level regions) with a ranked dot plot beside it.
   //   Reads the raw KOSIS table (region and item names are in Korean in that file) and the simplified boundary file.
   // ---------------------------------------------------------------------------
@@ -591,7 +650,11 @@
     ["tfr", "Total fertility rate (births per woman)"],
     ["a25", "Births per 1,000 women aged 25\u201329"],
     ["a30", "Births per 1,000 women aged 30\u201334"],
-    ["a35", "Births per 1,000 women aged 35\u201339"] ];
+    ["a35", "Births per 1,000 women aged 35\u201339"],
+    ["m25", "Share married, aged 25\u201329 (%, both sexes)"],
+    ["m30", "Share married, aged 30\u201334 (%, both sexes)"],
+    ["m35", "Share married, aged 35\u201339 (%, both sexes)"] ];
+  const MARRIED_AGES = { "25~29\uc138": "m25", "30~34\uc138": "m30", "35~39\uc138": "m35" };
 
   async function loadMapData() {
     const geoRes = await fetch(DATA_DIR + "sido.geojson");
@@ -612,6 +675,14 @@
     }
     const rows = [...byKey.values()];
     if (rows.length < 50) throw new Error("not enough rows found in the KOSIS file");
+    try {
+      const married = await loadCsv("married_share_sido.csv");           // 2015, 2020, 2023, 2024, 2025 only
+      for (const d of married) {
+        const field = MARRIED_AGES[d.age];
+        const row = field && byKey.get(d.region_kor + "|" + d.year);
+        if (row) row[field] = Number.isFinite(Number(d.value)) ? Number(d.value) : null;
+      }
+    } catch (e) { /* without the file the map keeps the fertility indicators */ }
     // for every indicator: value of the region relative to the whole country in the same year (= 100), and the national value
     const national = new Map(rows.filter(r => r.name_kor === "\uc804\uad6d").map(r => [r.year, r]));
     for (const r of rows) {
@@ -652,7 +723,7 @@
         { mark: { type: "geoshape", stroke: "white", strokeWidth: 0.8 },
           encoding: {
             color: { field: "rel", type: "quantitative", scale: SCALE,
-                     legend: { title: "Whole country = 100", orient: "bottom", gradientLength: 230, values: [50, 75, 100, 125, 150], format: "d" } },
+                     legend: { title: "Whole country = 100", titleLimit: 0, orient: "bottom", gradientLength: 230, values: [50, 75, 100, 125, 150], format: "d" } },
             tooltip: tip } } ]
     };
     const common = [{ filter: "datum.year === Year" }].concat(pick);
@@ -788,6 +859,14 @@
         "first job to first marriage (the remainder) and first marriage to first birth.");
     } catch (err) {
       showError("chart4", err);
+    }
+
+    try {
+      const decomp = await loadCsv("marriage_decomposition.csv");
+      draw("chart-decomp", chartDecomp(decomp, Math.min(560, plotWidth4())),
+        "Stacked bars for two periods showing how much of the change in the national fertility rate comes from a change in the share of women who are married and how much from a change in births per married woman, with the published total change as a diamond.");
+    } catch (err) {
+      showError("chart-decomp", err);
     }
 
     try {
